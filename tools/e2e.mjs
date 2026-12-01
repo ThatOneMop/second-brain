@@ -25,7 +25,8 @@ async function run(label, viewport, isMobile) {
   const askQ = async (q) => {
     const before = await page.locator('.msg.bot').count();
     await page.fill('#q', q); await page.press('#q', 'Enter');
-    await page.waitForFunction(n => { const b = document.querySelectorAll('.msg.bot'); return b.length > n && !b[b.length - 1].querySelector('.dots'); }, before, { timeout: 15000 });
+    await page.waitForFunction(n => { const b = document.querySelectorAll('.msg.bot'); return b.length > n && !b[b.length - 1].querySelector('.dots'); }, before, { timeout: 15000 })
+      .catch(async e => { await page.screenshot({ path: join(OUT, `${label}-TIMEOUT.png`) }); console.log('TIMEOUT toast=', await page.innerText('#toast').catch(() => ''), 'errors=', errors.join(' | ')); throw e; });
     return page.locator('.msg.bot').last().innerText();
   };
 
@@ -99,11 +100,14 @@ async function run(label, viewport, isMobile) {
   const [md] = await Promise.all([page.waitForEvent('download'), page.click('#exportMd')]);
   const zb = readFileSync(await md.path());
   check(`${label}: markdown zip export`, zb[0] === 0x50 && zb[1] === 0x4b, `${zb.length} bytes`);
-  await page.check('[name=backend][value=offline]'); await page.click('#saveSet');
+  await page.check('[name=backend][value=offline]'); await page.evaluate(() => { document.querySelector('#saved').textContent = ''; }); await page.click('#saveSet');
+  await page.waitForFunction(() => /Saved/.test(document.querySelector('#saved').textContent), null, { timeout: 5000 }).catch(() => {});   // saved to IndexedDB
+  check(`${label}: switch back to offline brain`, (await page.evaluate(() => window.__sb.store.settings.backend)) === 'offline', await page.evaluate(() => window.__sb.store.settings.backend));
 
   // persistence + offline (service worker)
   const n = await page.evaluate(() => window.__sb.store.docs.length);
   await page.reload({ waitUntil: 'networkidle' }); await page.waitForFunction(() => window.__sb?.ready);
+  check(`${label}: settings persist after reload`, (await page.evaluate(() => window.__sb.store.settings.backend)) === 'offline', await page.evaluate(() => window.__sb.store.settings.backend));
   check(`${label}: data persists after reload`, (await page.evaluate(() => window.__sb.store.docs.length)) === n, `${n} notes`);
   const sw = await page.evaluate(async () => { const r = await navigator.serviceWorker?.getRegistration(); return !!(r && (r.active || r.installing || r.waiting)); });
   check(`${label}: service worker registered`, sw);
@@ -112,7 +116,7 @@ async function run(label, viewport, isMobile) {
   await page.reload({ waitUntil: 'load' }).catch(() => {});
   const offlineOk = await page.waitForFunction(() => window.__sb?.ready, null, { timeout: 8000 }).then(() => true).catch(() => false);
   check(`${label}: loads offline`, offlineOk);
-  if (offlineOk) { await page.click('#tabs button[data-tab=ask]'); a = await askQ('What did I decide recently?'); check(`${label}: ask while offline`, /no ads|20 minutes/i.test(a)); await shot('07-offline'); }
+  if (offlineOk) { await page.click('#tabs button[data-tab=ask]'); a = await askQ('What did I decide recently?'); check(`${label}: ask while offline`, /no ads|20 minutes/i.test(a) && !/OpenRouter/.test(a), a.replace(/\n/g, " ").slice(0, 300)); await shot('07-offline'); }
   await ctx.setOffline(false);
 
   // restore into a wiped app
@@ -129,9 +133,11 @@ async function run(label, viewport, isMobile) {
 
   if (PRIV) {   // optional: your own backup + questions, kept outside the repo. JSON: {"backup": "path.json", "queries": [["question", "expected regex"]]}
     const cfg = JSON.parse(readFileSync(PRIV, 'utf8'));
+    const want = JSON.parse(readFileSync(cfg.backup, 'utf8')).docs.length;
     page.once('dialog', d => d.accept()); await page.click('#wipe');
+    await page.waitForFunction(() => window.__sb.store.docs.length === 0);
     await page.setInputFiles('#restoreFile', cfg.backup);
-    await page.waitForFunction(() => window.__sb.store.docs.length > 0, null, { timeout: 15000 });
+    await page.waitForFunction(k => window.__sb.store.docs.length === k && /Restored/.test(document.querySelector('#toast').textContent), want, { timeout: 20000 });
     await page.click('#tabs button[data-tab=ask]');
     for (const [i, [q, rx]] of cfg.queries.entries()) {
       a = await askQ(q); check(`${label}: own data: ${q}`, new RegExp(rx, 'i').test(a)); if (i === 0) await shot('private-ask');
@@ -142,7 +148,7 @@ async function run(label, viewport, isMobile) {
   check(`${label}: no JS errors`, errors.length === 0, errors.slice(0, 3).join(' | '));
   await ctx.close();
 }
-await run('desktop', { width: 1366, height: 900 }, false);
+if (process.env.ONLY !== 'phone') await run('desktop', { width: 1366, height: 900 }, false);
 await run('phone', { width: 390, height: 844 }, true);
 await browser.close();
 const fails = results.filter(r => !r.ok);

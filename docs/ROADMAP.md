@@ -23,7 +23,7 @@ See RESEARCH.md and PLAN.md.
 
 ### v0.2 status (2 Dec 2026, ~7:45am AEDT) — installable web app
 - Done: installable PWA (`web-app/`) that runs fully in the browser — client-side importers for all platforms + catch-all (JSON/MD/TXT/HTML/CSV/zip), BM25 search, who-is / tasks / coming-up / summary / decisions answers with citations, Today briefing, PARA library with tags and editing, backup/restore (key never included), Markdown export, offline via service worker, optional Ollama/OpenRouter with offline fallback. Hosted on GitHub Pages; the Python server and the Linux program serve the same app.
-- Tests: 14 Node unit tests, 32 Python tests, 62 headless-Chrome end-to-end checks (desktop 1366x900 + phone 390x844).
+- Tests: 14 Node unit tests, 32 Python tests, 66 headless-Chrome end-to-end checks (desktop 1366x900 + phone 390x844).
 - Still unverified: real exports from Gemini/Grok/X/Copilot/Perplexity/Meta AI; real Ollama/OpenRouter calls; iOS Safari install (tested in desktop Chrome with phone emulation only).
 
 ## Phase 2 — Better brain (week 1)
