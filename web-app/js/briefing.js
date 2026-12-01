@@ -77,3 +77,19 @@ export function build(docs, { today = new Date(), horizonDays = 180, areas = BAS
   return { today: t0, tasks: tasks.slice(0, limit * 2), upcoming: upcoming.slice(0, limit), decisions: decisions.slice(0, limit),
     counts: { tasks: tasks.length, upcoming: upcoming.length, decisions: decisions.length } };
 }
+
+// Weekly review (Pro): what changed in the last 7 days, what's coming in the next 14, and projects going quiet.
+export function weeklyReview(docs, brief, today = new Date()) {
+  const day = 864e5, t0 = today.getTime();
+  const when = d => Date.parse(d.created || d.added || '') || 0;
+  const recent = docs.filter(d => t0 - when(d) <= 7 * day && when(d) <= t0 + day);
+  const byArea = {}; for (const d of recent) byArea[d.area] = (byArea[d.area] || 0) + 1;
+  const soon = brief.upcoming.filter(u => { const x = Date.parse(u.date); return x >= t0 - day && x - t0 <= 14 * day; });
+  const quiet = docs.filter(d => d.para === 'Project' && t0 - when(d) > 30 * day && when(d) > 0);
+  const recentIds = new Set(recent.map(d => d.id));
+  return {
+    newNotes: recent.length, byArea: Object.entries(byArea).sort((a, b) => b[1] - a[1]),
+    decisions: brief.decisions.filter(x => recentIds.has(x.id)).slice(0, 8),
+    tasks: brief.tasks.slice(0, 8), soon, quiet: quiet.slice(0, 6),
+  };
+}

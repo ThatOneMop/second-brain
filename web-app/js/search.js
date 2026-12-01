@@ -38,7 +38,48 @@ export class Index {
     const base = [...new Set(terms(q))];
     const out = base.map(t => ({ t, w: 1 }));
     for (const t of base) for (const s of SYN[t] || []) if (!base.includes(s)) out.push({ t: s, w: 0.4 });
+    this.corrections = [];
+    for (const t of base) {   // typo tolerance: unknown word -> closest known word
+      if (this.df.has(t) || t.length < 4 || /\d/.test(t) || (SYN[t] || []).some(x => this.df.has(x))) continue;   // a known synonym means it isn't a typo
+      const fix = this.closest(t);
+      if (fix) { out.push({ t: fix, w: 0.9, fix: true }); this.corrections.push([t, fix]); }
+    }
     return out;
+  }
+
+  closest(t) {
+    const max = t.length >= 7 ? 2 : 1;
+    let best = null, bd = max + 1, bdf = 0;
+    for (const [v, df] of this.df) {
+      if (Math.abs(v.length - t.length) > max || v[0] !== t[0] && max === 1) continue;
+      const d = editDistance(t, v, max);
+      if (d < bd || (d === bd && df > bdf)) { best = v; bd = d; bdf = df; }
+    }
+    return bd <= max ? best : null;
+  }
+
+  // TF-IDF vector of a document (top terms), cached
+  vector(id) {
+    this.vecs ||= new Map();
+    if (this.vecs.has(id)) return this.vecs.get(id);
+    const tf = new Map();
+    for (const c of this.chunks) if (c.doc === id) for (const [t, f] of c.tf) tf.set(t, (tf.get(t) || 0) + f);
+    const v = [...tf].map(([t, f]) => [t, (1 + Math.log(f)) * this.idf(t)]).sort((a, b) => b[1] - a[1]).slice(0, 60);
+    const norm = Math.hypot(...v.map(x => x[1])) || 1;
+    const m = new Map(v.map(([t, w]) => [t, w / norm]));
+    this.vecs.set(id, m); return m;
+  }
+
+  // notes that talk about the same things (cosine similarity of TF-IDF vectors)
+  related(id, limit = 5) {
+    const a = this.vector(id); const out = [];
+    for (const other of this.docs.keys()) {
+      if (other === id) continue;
+      const b = this.vector(other); let s = 0;
+      for (const [t, w] of a) { const x = b.get(t); if (x) s += w * x; }
+      if (s > 0.08) out.push([s, other]);
+    }
+    return out.sort((x, y) => y[0] - x[0]).slice(0, limit).map(([score, d]) => ({ score, doc: this.docs.get(d) }));
   }
 
   // filter: {area, para, tag, source}
@@ -62,9 +103,32 @@ export class Index {
       const prev = best.get(c.doc);
       if (!prev || s > prev.score) best.set(c.doc, { score: s, body: c.body, doc: d });
     }
-    return [...best.values()].sort((a, b) => b.score - a.score).slice(0, limit)
+    let res = [...best.values()].sort((a, b) => b.score - a.score);
+    if (res.length < 3 && !filter._prf && res.length) {   // few hits: expand with words from the best match (pseudo-relevance feedback)
+      const top = res[0].body, extra = [...new Set(terms(top))].filter(x => !qt.some(q => q.t === x)).map(x => [x, this.idf(x)]).sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => x[0]);
+      const more = this.search(q + ' ' + extra.join(' '), limit, { ...filter, _prf: true });
+      for (const m of more) if (!res.some(r => r.doc.id === m.id)) res.push({ score: m.score * 0.3, body: m.body, doc: this.docs.get(m.id) });
+    }
+    return res.slice(0, limit)
       .map(r => ({ id: r.doc.id, title: r.doc.title, source: r.doc.source, area: r.doc.area, para: r.doc.para, tags: r.doc.tags || [], created: r.doc.created, path: r.doc.path, body: r.body, score: r.score }));
   }
+}
+
+// Damerau (optimal string alignment) distance, stops early once it is over `max`
+export function editDistance(a, b, max = 2) {
+  if (a === b) return 0;
+  let pp = null, prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]; let rowMin = i;
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (pp && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) cur[j] = Math.min(cur[j], pp[j - 2] + 1);
+      if (cur[j] < rowMin) rowMin = cur[j];
+    }
+    if (rowMin > max) return max + 1;
+    pp = prev; prev = cur;
+  }
+  return prev[b.length];
 }
 
 export function pass(d, f = {}) {

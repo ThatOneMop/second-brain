@@ -1,18 +1,19 @@
 # 🧠 Second Brain — your Chief of Staff
 
-**Open it:** <https://thatonemop.github.io/second-brain/> · **Download:** [latest release](https://github.com/ThatOneMop/second-brain/releases/latest)
+**Website:** <https://thatonemop.github.io/second-brain/> · **Open the app:** <https://thatonemop.github.io/second-brain/app/> · **Download:** [latest release](https://github.com/ThatOneMop/second-brain/releases/latest)
 
 One app that reads your chats from **ChatGPT, Claude, Gemini, Grok, Copilot, Perplexity, Meta AI and your Grok Bot agents** (plus any notes: Markdown, text, HTML, CSV, JSON, zips), sorts them into areas and **PARA** (Projects · Areas · Resources · Archive), and lets you **ask anything**. Every answer shows the notes it came from.
 
 - 🔒 **Private:** your data stays **on your device** (in the browser's storage). The website is just the app — nothing you import is uploaded anywhere. No account.
 - 🆓 **Free:** the built-in "offline brain" needs no AI and no internet. Optional smarter answers with free local AI (Ollama) or OpenRouter (paid credits).
 - 📱 **Phone + computer:** install it like an app, works offline.
+- ⭐ **Free or Pro:** everything core is free (up to 1,000 notes). **Pro** (A$29 one-off, *coming soon*) adds unlimited notes, the AI brain, a weekly review, encrypted backups and colour themes. See [Free vs Pro](#free-vs-pro).
 
 ---
 
 ## 1. Start it
 
-**Easiest — the website (phone or computer):** open <https://thatonemop.github.io/second-brain/>.
+**Easiest — the website (phone or computer):** open <https://thatonemop.github.io/second-brain/app/> (or the [home page](https://thatonemop.github.io/second-brain/) → **Open the app**).
 
 - **iPhone/iPad (Safari):** Share → **Add to Home Screen**.
 - **Android (Chrome):** ⋮ → **Install app** (or **Add to Home screen**).
@@ -20,7 +21,7 @@ One app that reads your chats from **ChatGPT, Claude, Gemini, Grok, Copilot, Per
 
 Tap **Try example data** to see it working with made-up notes, or **Import my data**.
 
-**Offline download (no website needed):** download `SecondBrain-v0.2-*.zip` from the [releases page](https://github.com/ThatOneMop/second-brain/releases/latest), unzip it, then:
+**Offline download (no website needed):** download `SecondBrain-v0.3-*.zip` from the [releases page](https://github.com/ThatOneMop/second-brain/releases/latest), unzip it, then:
 
 | Computer | Do this |
 |---|---|
@@ -120,3 +121,29 @@ pyinstaller --onefile --name SecondBrain --add-data "web:web" --add-data "web-ap
 - GitHub Pages deploys `web-app/` via `.github/workflows/pages.yml`.
 - All data in `examples/` and `tests/fixtures/` is made up.
 - See `docs/ROADMAP.md`, `docs/PLAN.md`, `docs/RESEARCH.md`.
+
+
+## Free vs Pro
+
+| | Free | Pro (A$29 one-off) |
+|---|---|---|
+| Import from every app, offline brain with sources, Today, Library, PARA, tags | ✅ | ✅ |
+| Typo-tolerant search, related notes, key-point summaries | ✅ | ✅ |
+| Backup, restore, Markdown export, dark/light theme | ✅ | ✅ |
+| Notes | up to 1,000 | unlimited |
+| AI brain (Ollama local, or your own OpenRouter key) | — | ✅ |
+| Weekly review (what changed, decisions, quiet projects) | — | ✅ |
+| Encrypted backups (AES-256, password) | — | ✅ (restoring is always free) |
+| Colour accents | — | ✅ |
+
+Pro is unlocked with a licence key (Settings → **Pro**, or an activation link). Keys are digitally
+signed and checked on your device — nothing is sent anywhere. Pro is **not on sale yet**: the
+pricing page shows "Coming soon" until the payment link is set up (see `PARENT-SETUP.md`).
+
+## For developers
+
+- `web-app/` is the app (plain ES modules, no build step). `site/` is the home page, pricing,
+  privacy and terms. `bash tools/build-site.sh _site` assembles the GitHub Pages site (app at `/app/`).
+- Tests: `npm test` (Node unit tests), `python3 -m unittest discover -s tests`, and
+  `node tools/e2e.mjs <siteUrl> <shotDir>` (headless Chrome, desktop + phone, with axe accessibility checks).
+- Licence keys: `node tools/licence.mjs keygen|issue|verify` (the private signing key is never committed).

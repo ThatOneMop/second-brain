@@ -29,8 +29,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - run: bash tools/build-site.sh _site
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: web-app
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4

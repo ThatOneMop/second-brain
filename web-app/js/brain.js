@@ -18,8 +18,13 @@ export const SUMMARY_Q = /^\s*(?:summar(?:y|ise|ize)|overview|tell me (?:everyth
 function weights(q, index) {
   const out = new Map();
   for (const t of new Set(terms(q))) {
-    const idf = index ? Math.max(index.idf(t), 0.2) : 1;
-    out.set(t, { idf, forms: [t, ...(SYN[t] || [])] });
+    const forms = [t, ...(SYN[t] || [])];
+    if (index && !index.df.has(t)) {   // a word no note uses: score it by the words it stands for, or ignore it
+      const known = forms.filter(f => index.df.has(f));
+      if (!known.length) continue;
+      out.set(t, { idf: Math.max(...known.map(f => index.idf(f)), 0.2), forms: [t, ...known] }); continue;
+    }
+    out.set(t, { idf: index ? Math.max(index.idf(t), 0.2) : 1, forms });
   }
   return out;
 }
@@ -135,18 +140,41 @@ export function areaSummary(area, docs, brief, index) {
   const raw = new Map(); for (const d of ds) for (const w of tokens(d.title + ' ' + d.text.slice(0, 4000))) { const s = stem(w); if (!raw.has(s) || w.length < raw.get(s).length) raw.set(s, w); }
   const key = [...tf.entries()].filter(([t, n]) => n >= 2 && t.length > 3 && !/^\d+$/.test(t)).map(([t, n]) => [t, n * (index ? index.idf(t) : 1)])
     .sort((a, b) => b[1] - a[1]).slice(0, 10).map(([t]) => raw.get(t) || t);
+  const points = keyPoints(ds, index, 3);
   const tasks = brief.tasks.filter(t => t.area === area).slice(0, 5);
   const decs = brief.decisions.filter(t => t.area === area).slice(0, 3);
   const ups = brief.upcoming.filter(t => t.area === area).slice(0, 3);
   const recent = [...ds].sort((a, b) => (b.created || b.added || '').localeCompare(a.created || a.added || '')).slice(0, 4);
   const order = []; const ref = id => { if (!order.includes(id)) order.push(id); return `[${order.indexOf(id) + 1}]`; };
   let out = `**${area}** — ${ds.length} notes (${Object.entries(src).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${v} ${k}`).join(', ')}).\nKey topics: ${key.join(', ') || '—'}.`;
+  if (points.length) out += '\n\n**Key points**\n' + points.map(p => `- ${p.s} ${ref(p.id)}`).join('\n');
   if (tasks.length) out += '\n\n**Open tasks**\n' + tasks.map(t => `- ${t.text} ${ref(t.id)}`).join('\n');
   if (ups.length) out += '\n\n**Coming up**\n' + ups.map(t => `- ${t.date}: ${t.text} ${ref(t.id)}`).join('\n');
   if (decs.length) out += '\n\n**Decisions & rules**\n' + decs.map(t => `- ${t.text} ${ref(t.id)}`).join('\n');
   out += '\n\n**Latest notes**\n' + recent.map(d => `- ${d.title} ${ref(d.id)}`).join('\n');
   const byId = new Map(docs.map(d => [d.id, d]));
   return { answer: out, citations: order.map((id, n) => { const d = byId.get(id); return { n: n + 1, id, title: d.title, source: d.source, area: d.area, snippet: d.text.slice(0, 280) }; }) };
+}
+
+// The sentences that best represent a group of notes: closest to the group's TF-IDF centre.
+export function keyPoints(ds, index, n = 3) {
+  const centre = new Map(), cands = [];
+  for (const d of ds) for (const s of sentences(d.text.slice(0, 6000))) {
+    const w = s.split(/\s+/).length;
+    if (w < 7 || w > 45 || /\?\s*$/.test(s) || /^[A-Z][\w ]{0,30}:\s/.test(s) && /^(me|user|assistant|chatgpt|claude|gemini|grok|copilot)\b/i.test(s)) continue;
+    const ts = [...new Set(terms(s))]; cands.push({ s: s.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[\[\]]/g, ''), id: d.id, ts, w: /^(Notes|Grok Bot)/.test(d.source) ? 1.2 : /^(Agent|ChatGPT|Claude|Gemini|Grok|Copilot|Meta|Perplexity)/.test(d.source) ? 0.75 : 1 });
+    for (const t of ts) centre.set(t, (centre.get(t) || 0) + (index ? index.idf(t) : 1));
+  }
+  const scored = cands.map(c => ({ ...c, sc: c.w * c.ts.reduce((a, t) => a + (centre.get(t) || 0), 0) / Math.sqrt(c.ts.length + 4) }))
+    .sort((a, b) => b.sc - a.sc);
+  const out = [], seenDoc = new Map(), seen = new Set();
+  for (const c of scored) {
+    const k = c.s.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 40); if (seen.has(k)) continue;
+    if ((seenDoc.get(c.id) || 0) >= 1 && ds.length > 1) continue;   // spread across notes
+    seen.add(k); seenDoc.set(c.id, (seenDoc.get(c.id) || 0) + 1); out.push(c);
+    if (out.length >= n) break;
+  }
+  return out;
 }
 
 export function matchArea(text, areas, loose = false) {
@@ -180,6 +208,12 @@ export async function callLLM(question, hits, s, history = [], fetchFn = fetch) 
 }
 
 // ctx: {index, docs, brief, settings, history, filter, areas, fetchFn}
+// the real word in `text` whose stem is `st`, so notes read "decision", not the stem "decis"
+function surface(text, st) {
+  for (const w of text.match(/[\p{L}\p{N}']+/gu) || []) if (terms(w)[0] === st) return w.toLowerCase();
+  return st;
+}
+
 export async function answer(question, ctx) {
   const { index, docs, brief, settings = { backend: 'offline' }, history = [], filter = {}, areas = BASE_AREAS, fetchFn } = ctx;
   const ai = settings.backend === 'ollama' || settings.backend === 'openrouter';
@@ -194,7 +228,10 @@ export async function answer(question, ctx) {
     if (w && !/\b(status|plan|happening|next)\b/i.test(question)) { const r = whoIs(w[1], index, areas); if (r) return { ...out, ...r, kind: 'who' }; }
   }
   const hits = index.search(question, 10, filter);
+  const fixes = index.corrections || [];
   if (!hits.length) return { ...out, answer: NONE };
+  const q2 = fixes.length ? question + ' ' + fixes.map(f => f[1]).join(' ') : question;
+  const fixNote = fixes.length ? { note: `Also searched for similar words (${fixes.map(f => `${surface(question, f[0])} → ${surface(hits.map(h => h.doc?.text || '').join(' ').slice(0, 20000), f[1])}`).join(', ')}).` } : {};
   if (ai) {
     try {
       const top = hits.slice(0, 6);
@@ -204,6 +241,6 @@ export async function answer(question, ctx) {
       return { ...r, note: `${settings.backend === 'ollama' ? 'Ollama' : 'OpenRouter'} unavailable (${e.message}); answered offline instead.` };
     }
   }
-  const { answer: a, used } = extractive(question, hits, index, areas, 6, (settings.ownerName || '').replace(/[^\w ]/g, ''));
-  return { ...out, answer: a, citations: cite(used.map(i => hits[i])), kind: 'search' };
+  const { answer: a, used } = extractive(q2, hits, index, areas, 6, (settings.ownerName || '').replace(/[^\w ]/g, ''));
+  return { ...out, ...fixNote, answer: a, citations: cite(used.map(i => hits[i])), kind: 'search' };
 }

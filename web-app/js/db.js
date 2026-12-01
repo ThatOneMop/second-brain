@@ -53,13 +53,15 @@ export class Store {
   areas() { return makeAreas(this.settings.customAreas); }
 
   // returns {added, duplicates}
-  async addDocs(newDocs) {
+  async addDocs(newDocs, { limit = Infinity } = {}) {
     const have = new Set(this.docs.map(d => d.hash));
     const areas = this.areas(), now = new Date().toISOString();
-    const add = [];
+    const add = []; let overLimit = 0;
     for (const d of newDocs) {
       const h = d.hash || hash((d.source || '') + '\0' + (d.title || '') + '\0' + (d.text || ''));
-      if (have.has(h)) continue; have.add(h);
+      if (have.has(h)) continue;
+      if (add.length >= limit) { overLimit++; continue; }
+      have.add(h);
       const doc = { id: d.id && d._restored ? d.id : h, hash: h, title: d.title || 'Untitled', source: d.source || 'Notes', path: d.path || '', created: d.created || '', added: d.added || now, text: d.text || '',
         area: d.area || classify(d.text, (d.title || '') + ' ' + (d.path || ''), areas), tags: d.tags || [], para: d.para || null, pinned: !!d.pinned };
       if (!doc.para) doc.para = guessPara(doc);
@@ -67,12 +69,12 @@ export class Store {
     }
     await this.b.putDocs(add);
     this.docs.push(...add);
-    return { added: add.length, duplicates: newDocs.length - add.length, docs: add };
+    return { added: add.length, duplicates: newDocs.length - add.length - overLimit, overLimit, docs: add };
   }
   async updateDoc(id, patch) { const d = this.docs.find(x => x.id === id); if (!d) return null; Object.assign(d, patch); await this.b.putDocs([d]); return d; }
   async deleteDoc(id) { this.docs = this.docs.filter(d => d.id !== id); await this.b.deleteDoc(id); }
   async saveSettings(patch) { Object.assign(this.settings, patch); await this.b.set('settings', this.settings); return this.settings; }
-  async wipe() { await this.b.clear(); this.docs = []; this.settings = { ...DEFAULT_SETTINGS }; }
+  async wipe() { const licence = this.settings.licence; await this.b.clear(); this.docs = []; this.settings = { ...DEFAULT_SETTINGS }; if (licence) await this.saveSettings({ licence }); }   // keeps your Pro key
   async reclassify() { const a = this.areas(); for (const d of this.docs) if (!d.areaLocked) d.area = classify(d.text, d.title + ' ' + d.path, a); await this.b.putDocs(this.docs); }
 
   backup({ includeKey = false } = {}) {
@@ -82,8 +84,9 @@ export class Store {
   async restore(b) {
     if (!b || b.format !== 'second-brain-backup') throw new Error('Not a Second Brain backup file');
     const r = await this.addDocs((b.docs || []).map(d => ({ ...d, _restored: true })));
-    const { openrouterKey, ...rest } = b.settings || {};
-    await this.saveSettings({ ...rest, ...(openrouterKey && !this.settings.openrouterKey ? { openrouterKey } : {}) });
+    const { openrouterKey, licence, ...rest } = b.settings || {};
+    await this.saveSettings({ ...rest, ...(openrouterKey && !this.settings.openrouterKey ? { openrouterKey } : {}), ...(licence && !this.settings.licence ? { licence } : {}) });
+    if (this.settings.backend === 'openrouter' && !this.settings.openrouterKey) await this.saveSettings({ backend: 'offline' });   // the key never travels in backups
     return r;
   }
 }

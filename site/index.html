@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Second Brain — a private Chief of Staff for all your AI chats</title>
+<meta name="description" content="Second Brain pulls your ChatGPT, Claude, Gemini, Grok, Copilot, Perplexity and Meta AI history into one private brain you can ask anything — with sources. Runs on your device. Free, with an optional Pro upgrade.">
+<meta property="og:title" content="Second Brain — your private Chief of Staff">
+<meta property="og:description" content="All your AI chats and notes in one brain you can ask anything. Private, offline, free.">
+<meta property="og:image" content="img/desktop-ask.png">
+<meta name="theme-color" content="#0b1220">
+<link rel="icon" href="app/icons/icon.svg" type="image/svg+xml">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><div class="wrap">
+  <a class="logo" href="./"><img src="app/icons/icon.svg" alt="" width="32" height="32">Second Brain</a>
+  <nav aria-label="Page"><a href="#how">How it works</a><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></nav>
+  <a class="btn sm" href="app/">Open the app</a>
+</div></header>
+
+<main id="main">
+<div class="wrap hero">
+  <div>
+    <h1>All your AI chats.<br><span>One brain you can ask.</span></h1>
+    <p class="lead">Second Brain reads your history from ChatGPT, Claude, Gemini, Grok, Copilot, Perplexity, Meta AI and your Grok Bot agents, sorts it into projects and areas, and becomes a Chief of Staff that answers with sources — <b>without your data ever leaving your device</b>.</p>
+    <div class="cta"><a class="btn" href="app/">Start free — no sign-up</a><a class="btn ghost" href="https://github.com/ThatOneMop/second-brain/releases/latest">⬇ Download</a></div>
+    <ul class="trust"><li>No account</li><li>Nothing uploaded</li><li>Works offline</li><li>Phone + computer</li><li>Open source</li></ul>
+  </div>
+  <div class="phone">
+    <img class="shot" src="img/desktop-ask.png" alt="Second Brain answering 'What should I do next?' with a list of open tasks and their sources" width="1366" height="900">
+    <img class="shot p" src="img/phone-today.png" alt="The Today briefing on a phone: open tasks, coming up and decisions" width="390" height="844">
+  </div>
+</div>
+
+<section id="how"><div class="wrap">
+  <h2>How it works</h2>
+  <p class="sub">Set up in about five minutes. Every app lets you download your own data — Second Brain shows you exactly where the button is.</p>
+  <div class="grid steps">
+    <div class="card"><h3>Download your chats</h3><p>Request your export from each app (usually a zip by email). Step-by-step guides are built in.</p></div>
+    <div class="card"><h3>Drop them in</h3><p>Drag the zips onto the app. It reads them on your device, skips secret files and blanks out keys and card numbers.</p></div>
+    <div class="card"><h3>Ask anything</h3><p>"What did I decide about my game?" "Who is Coach Riley?" "What's coming up?" — answers quote your notes and link to them.</p></div>
+  </div>
+  <div class="apps" aria-label="Supported apps"><span>ChatGPT</span><span>Claude</span><span>Gemini</span><span>Grok</span><span>Grok on X</span><span>Copilot</span><span>Perplexity</span><span>Meta AI</span><span>Grok Bot agents</span><span>Markdown / Obsidian</span><span>Text, HTML, CSV, JSON</span></div>
+</div></section>
+
+<section id="features"><div class="wrap">
+  <h2>A Chief of Staff, not just search</h2>
+  <p class="sub">Built on the PARA method (Projects, Areas, Resources, Archive) so your brain stays tidy without you filing anything.</p>
+  <div class="grid">
+    <div class="card"><div class="ic" aria-hidden="true">💬</div><h3>Answers with sources</h3><p>Every answer cites the notes it came from. Tap a [1] to read the original.</p></div>
+    <div class="card"><div class="ic" aria-hidden="true">☀️</div><h3>Daily briefing</h3><p>Open tasks, dates coming up and decisions you've made, pulled from all your chats.</p></div>
+    <div class="card"><div class="ic" aria-hidden="true">🗂️</div><h3>Auto-sorted library</h3><p>Notes are sorted into your areas and PARA automatically. Tag, re-file and see related notes.</p></div>
+    <div class="card"><div class="ic" aria-hidden="true">🔒</div><h3>Private by design</h3><p>Everything is stored in your browser. There is no server and no account. Back up to a file — encrypted if you like.</p></div>
+    <div class="card"><div class="ic" aria-hidden="true">📱</div><h3>Install on any device</h3><p>Add it to your home screen on iPhone or Android, or install it on your computer. Works with no internet.</p></div>
+    <div class="card"><div class="ic" aria-hidden="true">✨</div><h3>Optional AI</h3><p>The built-in offline brain is free. Pro can use free local AI (Ollama) or your own OpenRouter key for written answers.</p></div>
+  </div>
+</div></section>
+
+<section id="pricing"><div class="wrap">
+  <h2>Simple pricing</h2>
+  <p class="sub">No subscription — Second Brain has no servers to pay for, so you shouldn't pay monthly. Your data is never locked: importing, asking, backups and export are always free.</p>
+  <div class="pricing">
+    <div class="plan">
+      <h3>Free</h3>
+      <p class="price">A$0 <small>forever</small></p>
+      <ul>
+        <li>Import from every supported app</li><li>Offline brain with sources</li><li>Today briefing, Library, PARA, tags</li><li>Related notes, typo-tolerant search</li><li>Backup, restore and Markdown export</li><li>Up to 1,000 notes</li>
+      </ul>
+      <a class="btn ghost" href="app/">Open the app</a>
+    </div>
+    <div class="plan pro">
+      <span class="badge">PRO</span>
+      <h3>Pro <span id="proSoon" class="soon hidden">Coming soon</span></h3>
+      <p class="price"><span data-price>A$29</span> <small data-price-note>one-off</small></p>
+      <ul>
+        <li>Everything in Free</li><li>Unlimited notes</li><li>AI brain — Ollama (free, local) or your own OpenRouter key</li><li>Weekly review: what changed, what's next, projects going quiet</li><li>Password-encrypted backups</li><li>Accent colours</li><li>Supports an independent developer</li>
+      </ul>
+      <a class="btn" id="buyPro" href="#pricing" aria-disabled="true">Get notified</a>
+      <p class="fine" id="buyNote"></p>
+      <p class="fine">Prices in Australian dollars. Already have a key? Open the app → Settings → Pro.</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="faq"><div class="wrap">
+  <h2>Questions</h2>
+  <details><summary>Is my data really private?</summary><p>Yes. The app runs entirely in your browser and stores your notes in your browser's own storage. Nothing you import is sent to us — there is no "us" server. If you switch on OpenRouter (Pro), your question and the matching notes are sent to OpenRouter to write the answer; the offline brain and Ollama keep everything on your device.</p></details>
+  <details><summary>Do I need to pay for AI?</summary><p>No. The offline brain finds and quotes the right parts of your notes for free. Pro adds written AI answers using Ollama (free, runs on your computer) or OpenRouter (you pay OpenRouter for what you use).</p></details>
+  <details><summary>How do I move to my phone?</summary><p>Settings → Download backup on one device, then Settings → Restore backup on the other. Each device keeps its own private copy.</p></details>
+  <details><summary>Which formats are tested?</summary><p>ChatGPT, Claude, Grok Bot agents, Markdown, text, HTML, CSV and JSON are supported. Gemini, Grok, Grok on X, Copilot, Perplexity and Meta AI importers are built from each platform's published format and are marked "unverified" until tested with more real exports — anything unrecognised still goes through the catch-all importer.</p></details>
+  <details><summary>What happens if I stop paying?</summary><p>There is nothing to stop — Pro is a one-off purchase. If you ever remove Pro, all your notes stay; only the Pro extras switch off.</p></details>
+  <details><summary>Who makes this?</summary><p>Second Brain is a hobby project by an independent developer in Australia. The code is open source on GitHub. It hasn't been reviewed by a lawyer or a security auditor — see the <a href="privacy.html">privacy policy</a> and <a href="terms.html">terms</a>.</p></details>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <span>© 2026 Second Brain · a hobby project</span>
+  <nav aria-label="Footer"><a href="app/">App</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="https://github.com/ThatOneMop/second-brain">Source code</a><a href="https://github.com/ThatOneMop/second-brain/issues">Contact</a></nav>
+</div></footer>
+<script type="module" src="site.js"></script>
+</body>
+</html>

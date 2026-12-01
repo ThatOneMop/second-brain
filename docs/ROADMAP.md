@@ -26,6 +26,10 @@ See RESEARCH.md and PLAN.md.
 - Tests: 14 Node unit tests, 32 Python tests, 66 headless-Chrome end-to-end checks (desktop 1366x900 + phone 390x844).
 - Still unverified: real exports from Gemini/Grok/X/Copilot/Perplexity/Meta AI; real Ollama/OpenRouter calls; iOS Safari install (tested in desktop Chrome with phone emulation only).
 
+### v0.3 status (2 Dec 2026) — product polish + Pro
+- Done: home page with pricing/FAQ, privacy + terms pages; app moved to `/app/` (old installs migrate automatically); 3-step onboarding; dark/light/auto themes; accessibility pass (axe: no serious/critical issues; skip link, focus trap, live regions); drag-and-drop anywhere with a progress bar; typo-tolerant search, related notes, key-point summaries; weekly review; encrypted backups; signed licence keys (ECDSA P-256) checked on-device; Free (1,000 notes) vs Pro gating; update banner.
+- Pro checkout is plug-in ready but **not live**: shows "Coming soon" until an adult adds a payment link (PARENT-SETUP.md).
+
 ## Phase 2 — Better brain (week 1)
 - Local embeddings (e.g. Ollama `nomic-embed-text`) blended with keyword search (hybrid search).
 - "Related notes" panel (Reor idea), pin/edit notes, quick-capture box ("remember that ...").

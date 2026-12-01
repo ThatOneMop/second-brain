@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="auto">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -14,11 +14,13 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Second Brain">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://openrouter.ai http://127.0.0.1:* http://localhost:* http://*:11434; worker-src 'self'; manifest-src 'self'">
+<script src="js/theme.js"></script>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <header class="top">
-  <div class="brand"><img src="icons/icon.svg" alt=""><div><b>Second Brain</b><small>Chief of Staff</small></div></div>
+  <div class="brand"><img src="icons/icon.svg" alt="" width="34" height="34"><div><b>Second Brain</b><span id="proBadge" class="probadge hidden">PRO</span><small>Chief of Staff</small></div></div>
   <nav id="tabs" aria-label="Sections">
     <button data-tab="ask" class="on"><span>💬</span><em>Ask</em></button>
     <button data-tab="today"><span>☀️</span><em>Today</em></button>
@@ -29,25 +31,41 @@
   <button id="installBtn" class="ghost hidden">⬇ Install</button>
 </header>
 
-<main>
-<section id="ask" class="tab on">
+<main id="main" tabindex="-1">
+<section id="ask" class="tab on" aria-label="Ask">
   <div id="welcome" class="card hero hidden">
-    <h2>Welcome 👋</h2>
-    <p>This is your private <b>second brain</b>. Bring in your chats from ChatGPT, Claude, Gemini, Grok, Copilot, Perplexity, Meta AI and your Grok Bot agents, then ask it anything. Everything stays <b>on this device</b>.</p>
-    <div class="row-btns"><button id="goImport">📥 Import my data</button><button id="loadDemo" class="ghost">Try example data</button></div>
+    <div class="steps" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
+    <div id="ob1">
+      <h2>Welcome 👋 Let's set up your second brain</h2>
+      <p>Bring in your chats from ChatGPT, Claude, Gemini, Grok, Copilot, Perplexity, Meta AI and your Grok Bot agents, then ask it anything. <b>Everything stays on this device</b> — no account, nothing uploaded.</p>
+      <label class="field"><span>What should your Chief of Staff call you? (optional)</span><input id="obName" placeholder="e.g. Sam" autocomplete="given-name"></label>
+      <div class="row-btns"><button id="obNext1">Next →</button><button id="loadDemo" class="ghost">Just try example data</button></div>
+    </div>
+    <div id="ob2" class="hidden">
+      <h2>Which apps do you use?</h2>
+      <p class="muted">Pick them and we'll show you how to download your data from each one.</p>
+      <div id="obApps" class="apps" role="group" aria-label="Apps you use"></div>
+      <div class="row-btns"><button id="obNext2">Next →</button><button id="obBack2" class="ghost">← Back</button></div>
+    </div>
+    <div id="ob3" class="hidden">
+      <h2>Bring your data in</h2>
+      <p>Exports arrive by email from each app (usually a <code>.zip</code>). Drop them anywhere on this page, or choose them. You can add more any time.</p>
+      <div class="row-btns"><button id="goImport">📥 Choose my files</button><button id="loadDemo2" class="ghost">Try example data first</button><button id="obBack3" class="ghost">← Back</button></div>
+    </div>
   </div>
-  <div id="chat"></div>
+  <div id="chat" role="log" aria-live="polite" aria-label="Conversation"></div>
   <div id="suggest" class="chips"></div>
   <form id="askform" autocomplete="off">
     <select id="askarea" aria-label="Search one area"><option value="">All</option></select>
-    <input id="q" placeholder="Ask your Chief of Staff…" enterkeyhint="send" aria-label="Question">
+    <input id="q" placeholder="Ask your Chief of Staff…" enterkeyhint="send" aria-label="Question" autocomplete="off">
     <button aria-label="Ask">➤</button>
   </form>
 </section>
 
-<section id="today" class="tab">
+<section id="today" class="tab" aria-labelledby="hello">
   <h2 id="hello">Today</h2>
   <div id="glance" class="glance"></div>
+  <div id="weekly" class="card weekly pro"></div>
   <div class="grid3">
     <div class="card"><h3>✅ Open tasks <span id="ntasks" class="pill"></span></h3><ul id="tasks" class="list"></ul></div>
     <div class="card"><h3>📅 Coming up</h3><ul id="upcoming" class="list"></ul></div>
@@ -55,7 +73,7 @@
   </div>
 </section>
 
-<section id="lib" class="tab">
+<section id="lib" class="tab" aria-label="Library">
   <h2>Library <small id="ndocs"></small></h2>
   <div class="seg" id="para"></div>
   <div id="areachips" class="chips"></div>
@@ -65,13 +83,15 @@
   <button id="more" class="ghost hidden">Show more</button>
 </section>
 
-<section id="imp" class="tab">
+<section id="imp" class="tab" aria-label="Import">
   <h2>Add your data</h2>
   <div class="card">
     <label id="drop" class="drop" for="files"><b>Drop files here</b> or tap to choose<br><small>zip · json · html · csv · md · txt · js — exports from any AI app, or notes</small></label>
-    <input type="file" id="files" multiple hidden>
-    <div class="row-btns"><label class="btn ghost" for="folder">📁 Choose a folder</label><input type="file" id="folder" webkitdirectory multiple hidden></div>
-    <div id="progress" class="muted"></div>
+    <input type="file" id="files" multiple class="sr" aria-label="Choose files to import">
+    <div class="row-btns"><label class="btn ghost" for="folder">📁 Choose a folder</label><input type="file" id="folder" webkitdirectory multiple class="sr" aria-label="Choose a folder to import"></div>
+    <progress id="pbar" class="hidden" max="100" value="0" aria-label="Import progress"></progress>
+    <div id="progress" class="muted" role="status" aria-live="polite"></div>
+    <div id="limitNote" class="hidden"></div>
     <ul id="report" class="report"></ul>
   </div>
   <h3>How to download your data</h3>
@@ -79,16 +99,31 @@
   <p class="muted small">"Unverified format" = built from the platform's documentation and published examples; not yet tested with a real export. If one fails, the file still goes through the catch-all importer.</p>
 </section>
 
-<section id="set" class="tab">
+<section id="set" class="tab" aria-label="Settings">
   <h2>Settings</h2>
+  <div class="card pro" id="procard">
+    <h3>⭐ Second Brain Pro <span id="proStatus" class="pill"></span></h3>
+    <div id="proFree">
+      <p>Everything you need is free. Pro adds extras and supports the project:</p>
+      <ul class="feat" id="proFeatures"></ul>
+      <div class="row-btns"><a id="buyBtn" class="btn" target="_blank" rel="noopener">Get Pro</a><span id="buyNote" class="muted small"></span></div>
+      <label class="field"><span>Already bought Pro? Paste your key</span><input id="licenceKey" placeholder="SB1.…" autocomplete="off" spellcheck="false"></label>
+      <div class="row-btns"><button id="activate" class="ghost">Unlock Pro</button><span id="licMsg" class="small" role="status"></span></div>
+    </div>
+    <div id="proOn" class="hidden">
+      <p class="status-pro">✅ Pro is unlocked on this device. Thank you!</p>
+      <p class="muted small" id="proKeyInfo"></p>
+      <div class="row-btns"><button id="deactivate" class="ghost">Remove Pro from this device</button></div>
+    </div>
+  </div>
   <div class="card"><h3>🙋 About you</h3>
     <label class="field"><span>Your name</span><input id="ownerName" placeholder="e.g. Sam"></label>
     <label class="field"><span>About you (helps the AI)</span><input id="aboutMe" placeholder="e.g. Year 7, love swimming and dirt bikes"></label>
   </div>
   <div class="card"><h3>🧠 Brain</h3>
     <label class="radio"><input type="radio" name="backend" value="offline"> <b>Offline</b> — free, private, no AI. Quotes your notes.</label>
-    <label class="radio"><input type="radio" name="backend" value="openrouter"> <b>OpenRouter</b> — smartest; uses paid credits.</label>
-    <label class="radio"><input type="radio" name="backend" value="ollama"> <b>Ollama</b> — free AI running on your own computer.</label>
+    <label class="radio ai"><input type="radio" name="backend" value="openrouter"> <span><b>OpenRouter</b> <span class="lock pro-lock">PRO</span> — smartest; uses your own paid credits.</span></label>
+    <label class="radio ai"><input type="radio" name="backend" value="ollama"> <span><b>Ollama</b> <span class="lock pro-lock">PRO</span> — free AI running on your own computer.</span></label>
     <div id="orbox" class="sub">
       <label class="field"><span>OpenRouter key</span><input id="openrouterKey" type="password" placeholder="sk-or-… (saved only on this device)" autocomplete="off"></label>
       <div class="muted small" id="keyhint"></div>
@@ -101,26 +136,39 @@
     </div>
     <div class="row-btns"><button id="saveSet">Save</button><button id="testAI" class="ghost">Test brain</button><span id="saved" class="muted"></span></div>
   </div>
+  <div class="card"><h3>🎨 Appearance</h3>
+    <label class="field"><span>Theme</span><select id="theme"><option value="auto">Match my device</option><option value="dark">Dark</option><option value="light">Light</option></select></label>
+    <div class="field"><span id="accentLabel">Accent colour <span class="lock pro-lock">PRO</span></span>
+      <div class="swatches" role="group" aria-labelledby="accentLabel">
+        <button class="swatch" data-accent="" aria-pressed="false" aria-label="Ocean (default)" style="background:linear-gradient(135deg,#38bdf8,#a78bfa)"></button>
+        <button class="swatch" data-accent="emerald" aria-pressed="false" aria-label="Emerald" style="background:linear-gradient(135deg,#34d399,#22d3ee)"></button>
+        <button class="swatch" data-accent="sunset" aria-pressed="false" aria-label="Sunset" style="background:linear-gradient(135deg,#fb923c,#f472b6)"></button>
+        <button class="swatch" data-accent="grape" aria-pressed="false" aria-label="Grape" style="background:linear-gradient(135deg,#c084fc,#818cf8)"></button>
+      </div></div>
+  </div>
   <div class="card"><h3>🗂️ Your own area words</h3>
     <p class="muted small">One area per line, e.g. <code>Game Dev: rocket kart, my quest game</code>. New areas are created automatically.</p>
     <textarea id="customAreas" rows="4" placeholder="Game Dev: rocket kart&#10;Moto: back paddock track"></textarea>
     <div class="row-btns"><button id="saveAreas" class="ghost">Save &amp; re-sort notes</button></div>
   </div>
   <div class="card"><h3>💾 Backup &amp; move devices</h3>
-    <p class="muted small">Your data lives only in this browser. Back it up, then Restore it on your phone or another computer.</p>
+    <p class="muted small">Your data lives only in this browser. Back it up, then Restore it on your phone or another computer. Your AI key is never put in a backup.</p>
+    <label class="field"><span>Backup password (for encrypted backups <span class="lock pro-lock">PRO</span> — restoring one is always free)</span><input id="backupPass" type="password" autocomplete="new-password" placeholder="at least 8 characters"></label>
     <div class="row-btns">
       <button id="backup">⬇ Download backup</button>
-      <label class="btn ghost" for="restoreFile">⬆ Restore backup</label><input type="file" id="restoreFile" accept=".json,application/json" hidden>
+      <button id="backupEnc" class="ghost">🔒 Encrypted backup</button>
+      <label class="btn ghost" for="restoreFile">⬆ Restore backup</label><input type="file" id="restoreFile" accept=".json,application/json" class="sr" aria-label="Choose a backup file to restore">
       <button id="exportMd" class="ghost">⬇ Export as Markdown (zip)</button>
     </div>
     <div id="storage" class="muted small"></div>
   </div>
   <div class="card danger"><h3>🧹 Start fresh</h3><button id="wipe" class="warn">Delete everything on this device</button></div>
-  <p class="muted small center">Second Brain v0.2 · runs fully in your browser · no account</p>
+  <footer class="links" id="links"></footer>
+  <p class="muted small center">Second Brain v0.3 · runs fully in your browser · no account</p>
 </section>
 </main>
 
-<div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mTitle">
   <div class="sheet">
     <button class="x" id="closeModal" aria-label="Close">✕</button>
     <h3 id="mTitle"></h3>
@@ -132,10 +180,13 @@
       <button id="mSave" class="ghost">Save</button>
       <button id="mDelete" class="warn">Delete</button>
     </div>
-    <pre id="mText"></pre>
+    <div id="mRelated" class="related"></div>
+    <pre id="mText" tabindex="0"></pre>
   </div>
 </div>
-<div id="toast" class="toast hidden"></div>
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+<div id="dropOverlay" class="hidden" aria-hidden="true">Drop to add to your second brain</div>
+<div id="updateBar" class="hidden" role="status"><span>A new version is ready.</span><button id="reloadBtn">Reload</button></div>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>

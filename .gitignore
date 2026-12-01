@@ -3,3 +3,6 @@ __pycache__/
 *.pyc
 .env
 settings.json
+licence-*key*.json
+*.pem
+_site/
