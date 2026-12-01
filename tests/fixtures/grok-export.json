@@ -1,0 +1,3 @@
+{"conversations":[{"conversation":{"id":"ex-g1","title":"Example: Mech Arena loadout","create_time":"2026-10-03T10:00:00Z"},
+  "responses":[{"response":{"message":"Example: best mech for beginners?","sender":"human","create_time":"2026-10-03T10:00:00Z"}},
+               {"response":{"message":"Example: try a balanced loadout with shields.","sender":"ASSISTANT","create_time":"2026-10-03T10:00:05Z"}}]}]}

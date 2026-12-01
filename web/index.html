@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Second Brain · Chief of Staff</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0f172a">
+<link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header>
+  <div class="brand"><img src="icon.svg" alt=""> <div><b>Second Brain</b><small>Chief of Staff</small></div></div>
+  <nav id="tabs">
+    <button data-tab="ask" class="on">💬 Ask</button>
+    <button data-tab="brief">☀️ Briefing</button>
+    <button data-tab="lib">📚 Library</button>
+    <button data-tab="imp">📥 Import</button>
+    <button data-tab="set">⚙️ Settings</button>
+  </nav>
+</header>
+<main>
+<section id="ask" class="tab on">
+  <div id="chat"><div class="msg bot"><div class="bubble">Hey 👋 I'm your Chief of Staff. Ask me anything about your projects, training, school or plans and I'll answer from your notes, with sources.
+  <div class="chips" id="examples"></div></div></div></div>
+  <form id="askform"><select id="askarea" title="Only search one area"><option value="">All areas</option></select>
+  <input id="q" autocomplete="off" placeholder="Ask your Chief of Staff…"><button>Ask</button></form>
+  <div class="mode" id="mode"></div>
+</section>
+<section id="brief" class="tab"><h2>Today's briefing <small id="bdate"></small></h2><div class="grid3">
+  <div class="card"><h3>✅ Open tasks <span id="ntasks" class="pill"></span></h3><ul id="tasks"></ul></div>
+  <div class="card"><h3>📅 Coming up</h3><ul id="upcoming"></ul></div>
+  <div class="card"><h3>🧭 Decisions &amp; rules</h3><ul id="decisions"></ul></div></div></section>
+<section id="lib" class="tab"><h2>Library <small id="ndocs"></small></h2>
+  <div id="areas" class="chips"></div><input id="libsearch" placeholder="Search your notes…"><div id="doclist"></div></section>
+<section id="imp" class="tab"><h2>Add your data</h2>
+  <div class="card"><h3>Upload an export</h3><p>Drop your ChatGPT, Claude, Gemini, Grok, Copilot, Perplexity or Meta AI export (zip, json, html, csv, md). It's indexed on <b>your</b> computer only.</p>
+  <input type="file" id="files" multiple><div id="upres"></div></div>
+  <div class="card" id="foldercard"><h3>Import a folder on this computer</h3><p>Paste a folder or zip path, e.g. <code>C:\Users\You\Downloads\chatgpt-export.zip</code></p>
+  <form id="folderform"><input id="folder" placeholder="Folder or zip path"><button>Import</button></form><div id="folderres"></div></div>
+  <div class="card"><h3>Supported platforms</h3><ul id="platforms"></ul><p class="muted">"unverified" = built from documented/observed format; tell me if an export doesn't import.</p></div></section>
+<section id="set" class="tab"><h2>Settings</h2>
+  <div class="card"><h3>🙋 About you</h3>
+  <div class="row"><span>Your name</span><input id="owner_name" placeholder="e.g. Sam"></div>
+  <div class="row"><span>About you (for the AI)</span><input id="about_me" placeholder="e.g. I'm in Year 7 and love swimming"></div></div>
+  <div class="card"><h3>🧠 Brain</h3>
+  <label><input type="radio" name="backend" value="offline"> <b>Offline</b> – free, no AI, quotes your notes</label>
+  <label><input type="radio" name="backend" value="ollama"> <b>Ollama</b> – free AI on your own computer</label>
+  <label><input type="radio" name="backend" value="openrouter"> <b>OpenRouter</b> – smartest, uses paid credits</label>
+  <div class="row"><span>Ollama model</span><input id="ollama_model"></div>
+  <div class="row"><span>Ollama address</span><input id="ollama_url"></div>
+  <div class="row"><span>OpenRouter model</span><input id="openrouter_model"></div>
+  <div class="row"><span>OpenRouter key</span><input id="openrouter_key" type="password" placeholder="sk-or-… (stays on this computer)"></div>
+  <div class="row"><span></span><span id="keyhint" class="muted"></span></div>
+  <button id="saveset">Save</button> <span id="saved" class="muted"></span></div>
+  <div class="card"><h3>📱 Use it on your phone</h3><p>Phone on the same Wi-Fi → open <b id="lanurl"></b> in Safari/Chrome → enter passcode <b id="pass"></b> → Share → <i>Add to Home Screen</i>.</p></div>
+</section>
+</main>
+<div id="docmodal" class="modal hidden"><div class="modalbox"><button class="x" onclick="closeDoc()">✕</button><h3 id="dtitle"></h3><div class="muted" id="dmeta"></div><pre id="dtext"></pre></div></div>
+<script src="app.js"></script>
+</body></html>

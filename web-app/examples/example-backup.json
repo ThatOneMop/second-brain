@@ -1,0 +1,114 @@
+{
+ "format": "second-brain-backup",
+ "version": 1,
+ "exported": "2026-12-02T00:00:00.000Z",
+ "settings": {
+  "ownerName": "",
+  "customAreas": {
+   "Game Dev": [
+    "rocket kart"
+   ]
+  }
+ },
+ "docs": [
+  {
+   "id": "1nyhsgpasik",
+   "hash": "1nyhsgpasik",
+   "title": "EXAMPLE DATA — not real",
+   "source": "Notes",
+   "path": "example/README-EXAMPLE-DATA.md",
+   "created": "",
+   "added": "2026-12-02T00:00:00.000Z",
+   "text": "# EXAMPLE DATA — not real\nThese notes are made-up demo data so you can try Second Brain before importing your own. Delete the data folder to start fresh.\n",
+   "area": "Other",
+   "tags": [],
+   "para": "Area",
+   "pinned": false
+  },
+  {
+   "id": "1u6jwt72ast",
+   "hash": "1u6jwt72ast",
+   "title": "Example: KTM vs Husqvarna",
+   "source": "Claude",
+   "path": "example/example-claude-conversations.json",
+   "created": "2026-10-01",
+   "added": "2026-12-02T00:00:00.000Z",
+   "text": "Me: Example: is a Husqvarna TC85 just a white KTM 85SX?\n\nClaude: Example: they share an engine but differ in frame and bodywork.",
+   "area": "Moto",
+   "tags": [],
+   "para": "Resource",
+   "pinned": false
+  },
+  {
+   "id": "1dde1ra8dfx",
+   "hash": "1dde1ra8dfx",
+   "title": "Example: Rocket Kart game project",
+   "source": "Notes",
+   "path": "example/example-game-project.md",
+   "created": "",
+   "added": "2026-12-02T00:00:00.000Z",
+   "text": "# Example: Rocket Kart game project\nEXAMPLE DATA.\n- Status: the driving prototype works and 40 tests pass. Not on phones yet.\n- [ ] Add a second track with jumps\n- [ ] Ask a friend to playtest\nDecision: Keep the game free with no ads.\nLaunch party with friends on 20 December 2026.\n",
+   "area": "Game Dev",
+   "tags": [],
+   "para": "Project",
+   "pinned": false
+  },
+  {
+   "id": "17w68744i36",
+   "hash": "17w68744i36",
+   "title": "Example: Mech Arena loadout",
+   "source": "Grok",
+   "path": "example/example-grok-export.json",
+   "created": "2026-10-03",
+   "added": "2026-12-02T00:00:00.000Z",
+   "text": "Me: Example: best mech for beginners?\n\nGrok: Example: try a balanced loadout with shields.",
+   "area": "Mech Arena",
+   "tags": [],
+   "para": "Resource",
+   "pinned": false
+  },
+  {
+   "id": "1f5jvwko7c2",
+   "hash": "1f5jvwko7c2",
+   "title": "Example: Dirt bike notes",
+   "source": "Notes",
+   "path": "example/example-moto.md",
+   "created": "",
+   "added": "2026-12-02T00:00:00.000Z",
+   "text": "# Example: Dirt bike notes\nEXAMPLE DATA.\n- My bike is an example 85cc motocross bike. Service it every 10 hours.\n- [ ] Change the air filter before the next ride\nNext race: club day on 17 January 2027.\nCoach Riley is my riding coach and helps with corners and starts.\n",
+   "area": "Moto",
+   "tags": [],
+   "para": "Project",
+   "pinned": false
+  },
+  {
+   "id": "28xu2vn4dtp",
+   "hash": "28xu2vn4dtp",
+   "title": "Example: School term plan",
+   "source": "Notes",
+   "path": "example/example-school.md",
+   "created": "",
+   "added": "2026-12-02T00:00:00.000Z",
+   "text": "# Example: School term plan\nEXAMPLE DATA.\n- TODO: finish the science poster about volcanoes\n- Maths exam on fractions and decimals on 9 March 2027.\nDecision: Study 20 minutes each school night, hints first before answers.\n",
+   "area": "School",
+   "tags": [],
+   "para": "Project",
+   "pinned": false
+  },
+  {
+   "id": "1h71wir19k3",
+   "hash": "1h71wir19k3",
+   "title": "Example: Swim training notes",
+   "source": "Notes",
+   "path": "example/example-swim-training.md",
+   "created": "",
+   "added": "2026-12-02T00:00:00.000Z",
+   "text": "# Example: Swim training notes\nEXAMPLE DATA.\n- My swim events this season are the 50 m freestyle and the 100 m butterfly.\n- Coach says: work on turns and underwater kicks.\n- [ ] Pack goggles and race cap the night before the meet\nClub championships on 14 February 2027.\n",
+   "area": "Swim",
+   "tags": [],
+   "para": "Project",
+   "pinned": false
+  }
+ ],
+ "note": "EXAMPLE DATA — made up for trying the app"
+}

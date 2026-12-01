@@ -1,0 +1,3 @@
+[{"uuid":"ex-1","name":"Example: KTM vs Husqvarna","created_at":"2026-10-01T09:00:00Z","updated_at":"2026-10-01T09:05:00Z",
+  "chat_messages":[{"uuid":"m1","sender":"human","text":"Example: is a Husqvarna TC85 just a white KTM 85SX?","created_at":"2026-10-01T09:00:00Z"},
+                   {"uuid":"m2","sender":"assistant","text":"","content":[{"type":"text","text":"Example: they share an engine but differ in frame and bodywork."}]}]}]
