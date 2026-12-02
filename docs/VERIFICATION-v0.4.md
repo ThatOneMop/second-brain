@@ -13,7 +13,8 @@ All checks use made-up example data. Headless Chrome (Playwright) at desktop 136
 | End-to-end, local site (desktop + phone, with axe) | 184/184 |
 | End-to-end, Linux desktop app (x64) | 158/158 |
 | v0.3 → v0.4 upgrade (same browser profile) | 8/8: notes, tags, settings, Pro licence kept; update banner; smart search + to-dos on old data |
-| End-to-end, live site | see release notes |
+| End-to-end, live site https://thatonemop.github.io/second-brain/ (desktop + phone, with axe) | 184/184 |
+| Release v0.4.0 assets downloaded from GitHub | checksums OK; Linux x64 app 57/57 e2e checks (desktop size) |
 
 ## Verified vs not verified
 - Verified here: everything in the table; the Linux x64 desktop app (start, second launch, quit button, 127.0.0.1-only, host check).
