@@ -19,7 +19,7 @@ export function parseKey(text) {
 // -> { ok: true, plan, id, label } or { ok: false, reason }
 export async function verifyKey(text, publicJwk = CONFIG.licencePublicKey, now = new Date()) {
   const k = parseKey(text);
-  if (!k) return { ok: false, reason: "That doesn't look like a Second Brain key (it starts with SB1.)" };
+  if (!k) return { ok: false, reason: "That doesn't look like a licence key for this app (it starts with SB1.)" };
   if (!publicJwk || !publicJwk.x) return { ok: false, reason: 'Pro keys are not switched on yet.' };
   const subtle = globalThis.crypto?.subtle;
   if (!subtle) return { ok: false, reason: 'This browser cannot check keys (open the app over https).' };
@@ -30,10 +30,11 @@ export async function verifyKey(text, publicJwk = CONFIG.licencePublicKey, now =
   } catch { good = false; }
   if (!good) return { ok: false, reason: 'That key is not valid. Check you copied all of it.' };
   const p = k.payload;
-  if (p.v !== 1 || p.plan !== 'pro') return { ok: false, reason: 'Unknown key type.' };
+  if (p.v !== 1 || !['pro', 'clone'].includes(p.plan)) return { ok: false, reason: 'Unknown key type.' };
+  if (p.plan === 'clone' && (!p.expires || (new Date(p.expires) - now) / 864e5 > 760)) return { ok: false, reason: 'That My Clone key has no valid yearly expiry (more than a year away).' };
   if (p.expires && new Date(p.expires) < now) return { ok: false, reason: 'That key has expired.' };
   if ((CONFIG.revokedKeyIds || []).includes(p.id)) return { ok: false, reason: 'That key has been cancelled.' };
-  return { ok: true, plan: p.plan, id: p.id, label: p.label || '', issued: p.issued };
+  return { ok: true, plan: p.plan, id: p.id, label: p.label || '', issued: p.issued, ...(p.expires ? { expires: p.expires } : {}) };
 }
 
 // Used by tools/licence.mjs and tests.
@@ -42,8 +43,9 @@ export async function generateKeyPair() {
   const priv = await crypto.subtle.exportKey('jwk', kp.privateKey), pub = await crypto.subtle.exportKey('jwk', kp.publicKey);
   return { privateJwk: priv, publicJwk: { kty: pub.kty, crv: pub.crv, x: pub.x, y: pub.y } };
 }
-export async function issueKey(privateJwk, { id, label = '', expires = '' } = {}) {
-  const payload = { v: 1, plan: 'pro', id: id || b64u.enc(crypto.getRandomValues(new Uint8Array(6))), issued: new Date().toLocaleDateString('en-CA') };
+export async function issueKey(privateJwk, { id, label = '', expires = '', plan = 'pro' } = {}) {
+  if (plan === 'clone' && !expires) throw new Error('My Clone keys are yearly: give an expiry date (e.g. one year from today).');
+  const payload = { v: 1, plan, id: id || b64u.enc(crypto.getRandomValues(new Uint8Array(6))), issued: new Date().toLocaleDateString('en-CA') };
   if (label) payload.label = label; if (expires) payload.expires = expires;
   const pb = b64u.enc(enc.encode(JSON.stringify(payload)));
   const key = await crypto.subtle.importKey('jwk', privateJwk, ALG, false, ['sign']);
@@ -59,7 +61,24 @@ export const PRO_FEATURES = {
   encrypt: 'Encrypted backups',
   accent: 'Accent colours',
   calendar: 'Calendar export of your to-dos (.ics with reminders)',
+  aimail: 'AI email sorting, summaries and reply drafts (with your own AI)',
+  mailconnect: 'Connect Gmail or IMAP directly (no export files)',
 };
 export const isPro = (settings) => !!(settings && settings.licence && settings.licence.plan === 'pro');
-export const canUse = (settings, feature) => !(feature in PRO_FEATURES) || isPro(settings);
+export const CLONE_TRIAL_DAYS = 14;
+// My Clone is a separate yearly plan: a signed key with an expiry (renew each year), plus a 14-day free preview on each device.
+export function cloneStatus(settings = {}, now = new Date()) {
+  const lic = settings.cloneLicence;
+  if (lic && lic.plan === 'clone' && lic.expires) {
+    const end = new Date(lic.expires + (lic.expires.length === 10 ? 'T23:59:59' : '')), daysLeft = Math.floor((end - now) / 864e5);
+    if (daysLeft < 0) return { state: 'expired', daysLeft: 0, expires: lic.expires };
+    return { state: daysLeft <= 30 ? 'renew-soon' : 'active', daysLeft, expires: lic.expires };
+  }
+  if (settings.cloneTrial?.started) {
+    const daysLeft = CLONE_TRIAL_DAYS - Math.floor((now - new Date(settings.cloneTrial.started)) / 864e5);
+    return daysLeft > 0 ? { state: 'trial', daysLeft } : { state: 'trial-ended', daysLeft: 0 };
+  }
+  return { state: 'none', daysLeft: 0 };
+}
+export const canUse = (settings, feature, now = new Date()) => feature === 'clone' ? ['active', 'renew-soon', 'trial'].includes(cloneStatus(settings, now).state) : !(feature in PRO_FEATURES) || isPro(settings);
 export const noteRoom = (settings, count) => isPro(settings) ? Infinity : Math.max(0, FREE_NOTE_LIMIT - count);

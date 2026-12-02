@@ -7,6 +7,8 @@ One app that reads your chats from **ChatGPT, Claude, Gemini, Grok, Copilot, Per
 - 🔒 **Private:** your data stays **on your device** (in the browser's storage). The website is just the app — nothing you import is uploaded anywhere. No account.
 - 🆓 **Free:** the built-in "offline brain" needs no AI and no internet. Optional smarter answers with free local AI (Ollama) or OpenRouter (paid credits).
 - 🧠 **Smart search (new in v0.4):** a small AI model runs **on your device** (7.6 MB, downloaded once, then offline), so fuzzy questions like *"who helps me with corners?"* find the right note even when the words don't match. No AI key needed.
+- 📬 **Email sorter (new in v0.5):** bring in Gmail (Takeout), Apple Mail, Thunderbird or Outlook email (`.mbox`, `.eml`, `.zip`). It's sorted **on your device** into ⚡ Needs you, School, Sport / Swim, Moto, Personal, Receipts, Newsletters, Promotions and Spam-ish — each with *why* — plus a one-line summary, the to-dos people asked of you (straight onto your to-do list) and a reply draft you copy. **It never sends email.**
+- 🤖 **Assistant (new in v0.5):** *"plan my day"*, *"remind me to email coach by Friday"*, *"done: air filter"*, *"note: …"*, *"which emails need a reply?"*, *"summarise this week"* — with Undo and sources. Press **N** (or ＋) anywhere for quick capture.
 - ✅ **Chief of Staff:** to-dos with due dates pulled from your chats ("by Friday", "next week", "due 12/3"), reminders, a **status board** per area, "what changed since last time", and a weekly digest.
 - 📱 **Phone + computer:** install it like an app, works offline — or use the **desktop app** for Windows, Mac and Linux.
 - ⭐ **Free or Pro:** everything core is free (up to 1,000 notes). **Pro** (A$29 one-off, *coming soon*) adds unlimited notes, the AI brain, a weekly review, encrypted backups and colour themes. See [Free vs Pro](#free-vs-pro).
@@ -27,10 +29,10 @@ Tap **Try example data** to see it working with made-up notes, or **Import my da
 
 | Computer | Download | Do this |
 |---|---|---|
-| Windows 10/11 | `SecondBrain-0.4.0-windows-amd64.zip` (`-arm64` for ARM laptops) | Double-click **`SecondBrain.exe`**. First time: "Windows protected your PC" → **More info → Run anyway** (the app isn't code-signed yet). |
-| Mac (M1–M4) | `SecondBrain-0.4.0-mac-apple-silicon.zip` | Double-click **Second Brain.app**. First time macOS blocks it → **System Settings → Privacy & Security → Open Anyway** (not notarised by Apple yet). |
-| Mac (Intel) | `SecondBrain-0.4.0-mac-intel.zip` | Same as above. |
-| Linux | `SecondBrain-0.4.0-linux-amd64.tar.gz` (or `-arm64`) | `./second-brain` |
+| Windows 10/11 | `SecondBrain-0.5.0-windows-amd64.zip` (`-arm64` for ARM laptops) | Double-click **`SecondBrain.exe`**. First time: "Windows protected your PC" → **More info → Run anyway** (the app isn't code-signed yet). |
+| Mac (M1–M4) | `SecondBrain-0.5.0-mac-apple-silicon.zip` | Double-click **Second Brain.app**. First time macOS blocks it → **System Settings → Privacy & Security → Open Anyway** (not notarised by Apple yet). |
+| Mac (Intel) | `SecondBrain-0.5.0-mac-intel.zip` | Same as above. |
+| Linux | `SecondBrain-0.5.0-linux-amd64.tar.gz` (or `-arm64`) | `./second-brain` |
 
 It opens the app in its own window (Edge/Chrome) at <http://127.0.0.1:8765>, the same address as the older Python launcher, so notes you already had there stay. Quit by closing the black window or **Settings → Quit the desktop app**. Check downloads against `SHA256SUMS.txt` if you like. (The older Python version is still in the source code: `python3 run_app.py`.)
 
@@ -87,12 +89,68 @@ Open **📥 Import** and choose (or drag in) your export files — zips are fine
 
 ## 3. Ask your Chief of Staff
 
-Type in the 💬 **Ask** box, e.g. *"What's the status of my game?"*, *"Who is Coach Riley?"*, *"What should I do next?"*, *"What is coming up?"*, *"What did I decide recently?"*, *"Summary of Swim"*. Tap a **[1]** to open the source note. Use the area dropdown to search only one area.
+Type in the 💬 **Assistant** box, e.g. *"What's the status of my game?"*, *"Who is Coach Riley?"*, *"What should I do next?"*, *"What is coming up?"*, *"What did I decide recently?"*, *"Summary of Swim"*. Tap a **[1]** to open the source note. Use the area dropdown to search only one area.
 
 - ☀️ **Today** — your daily briefing: **what changed since last time**, **to-dos grouped by due date** (overdue, today, next 7 days, later) with tick boxes, an "add a to-do" box (*"Email coach by Friday"* gets a due date), 🔔 reminders, dates coming up, decisions and rules. To-dos come from `- [ ]`, `TODO:`, `Next steps:`, `Remember:`, "I need to…" lines in your notes and chats; due dates are worked out from when that note was written.
 - 📋 **Board** — one card per area: needs attention (something overdue) / active / quiet, what's next, the latest decision, and a "Catch me up" button.
 - 📚 **Library** — every note, filtered by PARA, area or `#tag`. Open a note to change its area, PARA or tags, or delete it.
 - ⚙️ **Settings** — your name and "about me" (helps answers), your own area words (e.g. `Game Dev: rocket kart`), AI brain, backup.
+
+## 3b. 📬 Mail — the email sorter
+
+1. Get your email as a file:
+   - **Gmail:** <https://takeout.google.com> → *Deselect all* → tick **Mail** → export → download the `.zip`.
+   - **Apple Mail:** select a mailbox → *Mailbox → Export Mailbox…* (gives a folder with an `mbox` file).
+   - **Thunderbird:** the ImportExportTools NG add-on → export folder as **mbox**.
+   - **Outlook:** select emails and drag them to a folder (they become `.eml` files).
+2. 📬 **Mail → Add emails** (or drop the files anywhere). By default the last **12 months** are kept (Settings → Email to change it). Email threads don't count toward the free 1,000-note limit.
+3. Use the chips: **⚡ Needs you** shows threads where a real person asked *you* something you haven't answered. Open one to see:
+   - **Why here** — the reason it was sorted that way (your rule, Gmail's label, a receipt total, school words…).
+   - **Summary**, and the **to-dos** it added to your list (e.g. *"Send Coach Riley your race number by Thursday"*).
+   - **Draft a reply** — 👍 Yes / 🙅 No thanks / ❓ Ask a question / 🙏 Thanks. Edit it, then **Copy** or **Open in my email app**. Second Brain never sends anything.
+   - **Move to** — fix a wrong sort; choose whether that sender (or their whole domain) always goes there. Undo is in the message that pops up.
+   - **✓ Mark as handled** once you've dealt with it. A new reply in the thread brings it back.
+4. Spam-ish threads get a warning (lookalike senders such as `paypa1`, "you've won", urgent password requests) and no reply button.
+
+**Pro extras:** ✨ AI sort, AI summary and AI draft with your own Ollama or OpenRouter (AI sort sends only each email's subject, sender and a short snippet); **Connect Gmail** with your own Google client ID ([setup guide](docs/GMAIL-SETUP.md) — needs an adult for the Google Cloud account); **IMAP** in the desktop app (TLS only, app password used once and never saved).
+
+## 3c. 🤖 The assistant
+
+Type into 💬 **Assistant** — it does things as well as answering:
+
+| Say | It does |
+|---|---|
+| `plan my day` (or *what should I do today?*) | Top 3 (overdue → due today → emails needing you → tomorrow), emails to answer, the next 3 days — all with sources |
+| `remind me to email coach by Friday` · `todo: pack the race bag` | adds a to-do with its due date (↩ Undo) |
+| `done: print the volcano poster` · `I finished the air filter` | ticks off the closest open to-do (↩ Undo) |
+| `note: Coach Kim likes early starts` · `remember that the pool shuts at 8` | saves a quick note (↩ Undo) |
+| `which emails need a reply?` · `summarise my emails` | the threads waiting on you, and how many you can skip |
+| `summarise this week` · `recap of last week` | new notes by area, email by category, decisions, to-dos done |
+| `find trailer` | searches notes, chats and email |
+| anything else | the usual cited answer (offline brain, or your AI with Pro) |
+
+Press **N** anywhere (or the ＋ button) for **quick capture** — a to-do or a note in two taps. **Today** opens with *Your plan for today*.
+
+## 3d. 🪞 My Clone — an AI version of you
+
+In 💬 **Assistant**, switch to **🪞 My Clone**. Tick the three consent boxes (it's a clone of *you* only; you won't use it to
+pretend to be someone else; there's no voice or face cloning) and press **Build my clone**.
+
+- **Built only from your own words:** your side of AI chats (the AI's replies are left out), your own notes, and emails *you*
+  sent (set "My email address" in Settings → Mail). Everything stays on this device.
+- **What it learns** (you can see and edit all of it): sentence length, greetings and sign-offs, emoji and punctuation habits,
+  phrases you use, what you're into and what you think. Add "always say" / "never say" words and a short "about me".
+- **Ask it as you:** *what do I think about the new kart?* — first-person answers quoting your own writing, with sources.
+  Offline by default; with your own AI key (OpenRouter, Pro) it writes fuller answers from your style profile and samples.
+- **Draft in your voice:** `draft: tell Coach Riley I can make it on Saturday` — **copy-only, it never sends anything**.
+  In 📬 Mail, **🪞 In my voice** rewrites a reply draft and shows a sounds-like-you score.
+- **Would I say this?** paste a message → a score and what to change; **✍️ Put it in my voice** fixes the easy bits.
+- **Yours to keep or delete:** ⬇ Export my clone (a JSON file) or 🗑 Delete my clone (your notes are untouched).
+
+My Clone is a **yearly** add-on (A$39/year, *coming soon*), separate from Pro, with a **14-day free preview** on each device.
+If a year isn't renewed, the clone pauses but your profile is kept — export and delete are always free.
+
+**Coming later (roadmap, not built):** a 🧍 **My Clone 3D avatar** — a 3D version of yourself (from your own selfies, a ready-made VRM avatar or a Blender model) that your clone speaks through with a generic voice. Self-only, with consent. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## 4. Move to another device / back up
 
@@ -137,18 +195,35 @@ pyinstaller --onefile --name SecondBrain --add-data "web:web" --add-data "web-ap
 | To-dos with due dates, reminders, status board, "what changed" | ✅ | ✅ |
 | Desktop app (Windows, Mac, Linux) | ✅ | ✅ |
 | Backup, restore, Markdown export, dark/light theme | ✅ | ✅ |
-| Notes | up to 1,000 | unlimited |
+| 📬 Email import (.mbox/.eml/Takeout), on-device sorting, rules, summaries, to-dos, reply drafts | ✅ | ✅ |
+| 🤖 Assistant actions, plan my day, week recap, quick capture | ✅ | ✅ |
+| Notes | up to 1,000 (email doesn't count) | unlimited |
+| AI email sorting, summaries and reply drafts (your own AI) | — | ✅ |
+| Connect Gmail (your own Google client ID) or IMAP (desktop app) | — | ✅ |
 | AI brain (Ollama local, or your own OpenRouter key) | — | ✅ |
 | Weekly digest (what changed, what's next, quiet projects) — copy, download, print | — | ✅ |
 | Calendar export of to-dos (`.ics` with reminders) | — | ✅ |
 | Encrypted backups (AES-256, password) | — | ✅ (restoring is always free) |
 | Colour accents | — | ✅ |
 
+**🪞 My Clone** is separate: **A$39 per year** (14-day free preview, *coming soon*), works with Free or Pro.
+
+| | Without My Clone | My Clone (yearly) |
+|---|---|---|
+| Build a clone profile, see/edit it, export or delete it | ✅ during the 14-day preview; export/delete always | ✅ |
+| Answer as you, drafts in your voice, "would I say this?", 🪞 In my voice in Mail | ✅ during the preview | ✅ |
+| Fuller AI-written clone answers | — | ✅ with your own AI key (needs Pro's AI brain) |
+
+Why yearly? The clone keeps learning from new writing and gets new features through the year; there are still no servers,
+so the price stays low (well under comparable "AI clone" apps, which charge about US$24–79 a month).
 Pro is unlocked with a licence key (Settings → **Pro**, or an activation link). Keys are digitally
-signed and checked on your device — nothing is sent anywhere. Pro is **not on sale yet**: the
-pricing page shows "Coming soon" until the payment link is set up (see `PARENT-SETUP.md`).
+signed and checked on your device — nothing is sent anywhere. A My Clone key works the same way but carries an
+**expiry date** (one year); the app reminds you 30 days before it ends, and a renewal is simply a new key.
+Neither is **on sale yet**: the pricing page shows "Coming soon" until the payment links are set up (see `PARENT-SETUP.md`).
 
 ## For developers
+
+- **Brand name:** the company/brand name lives in ONE place — `company:` in `web-app/js/config.js`. The app, the site, the installed-app name (`tools/build-site.sh`) and the desktop builds (`tools/build-desktop.sh`, `-X main.brand`) all read it.
 
 - `web-app/` is the app (plain ES modules, no build step). `site/` is the home page, pricing,
   privacy and terms. `bash tools/build-site.sh _site` assembles the GitHub Pages site (app at `/app/`).
@@ -157,5 +232,6 @@ pricing page shows "Coming soon" until the payment link is set up (see `PARENT-S
 - Licence keys: `node tools/licence.mjs keygen|issue|verify` (the private signing key is never committed).
 - Smart search: `web-app/js/embed.js` runs [potion-base-8M](https://huggingface.co/minishlab/potion-base-8M) (MIT, model2vec static embeddings, converted to int8 by `tools/convert-model.py`) with an exact WordPiece tokenizer; `search.js` fuses BM25 and cosine (reciprocal rank fusion). `node tools/eval-search.mjs` scores it on example questions.
 - Importers stream big files (`stream.js`: zip64 reader + streaming JSON splitter) inside a Web Worker (`import-worker.js`).
-- Desktop apps: `bash tools/build-desktop.sh 0.4.0` cross-builds Windows/Mac/Linux from any computer with Go (`desktop/main.go` serves the app on 127.0.0.1 only).
+- Email: `mail-parse.js` (MIME, encodings, mbox streaming, threading), `mail-sort.js` (rules → labels → receipts/spam/promos → topic words + embedding prototypes, with reasons), `mail-tools.js` (summaries, to-dos, drafts), `mail-connect.js` (Gmail REST with your own OAuth client, desktop IMAP), `mail-ui.js`. The assistant is `assistant.js` (a small, predictable intent router; actions only change things inside the app).
+- Desktop apps: `bash tools/build-desktop.sh 0.5.0` cross-builds Windows/Mac/Linux from any computer with Go (`desktop/main.go` serves the app on 127.0.0.1 only).
 - Tests: `npm test` (39 Node unit tests), 32 Python tests, ~180 headless-Chrome end-to-end checks (desktop 1366x900 + phone 390x844, with axe).

@@ -15,6 +15,14 @@ const DONE = /\b(done|complete|completed|closed|cancelled|canceled|superseded)\b
 const DECISION = /^\s*[-*]?\s*(?:\*\*)?(Decision|Decided|Agreed|Rule|We will|I decided|[A-Z][a-z]+ wants|[A-Z][a-z]+ approved)\b(?:\*\*)?\s*[:\-]\s*(.{12,})$/i;
 const SKIP_DATE = /\b(export(ed)?|snapshot|as of|asked|saved|written|updated|generated)\b/i;
 
+// emails often skip the year ("on 15 December"): use the next one on or after the email's date
+const DM_RX = new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+${MRX}\\b(?!\\.?,?\\s+20\\d\\d)`, 'gi');
+function dmNear(m, base) {
+  const b = new Date(base + 'T00:00'); if (isNaN(b)) return null;
+  let d = new Date(b.getFullYear(), monthNum(m[2]) - 1, +m[1]); if (d.getMonth() !== monthNum(m[2]) - 1) return null;
+  if (d < new Date(b.getFullYear(), b.getMonth(), b.getDate() - 7)) d = new Date(b.getFullYear() + 1, d.getMonth(), d.getDate());
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 const monthNum = m => { m = m.toLowerCase(); const i = MONTHS.indexOf(m); return (i >= 0 ? i : MON.indexOf(m.slice(0, 3))) + 1; };
 function toDate(m, kind) {
   let y, mo, d;
@@ -27,17 +35,23 @@ function toDate(m, kind) {
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const clean = t => cleanMd(t).replace(/^[\s\-*>#|]+|[\s|]+$/g, '').replace(/^[0-9a-f]{12,}\s+(?:assistant|user)\s*:\s*/i, '').replace(/^[A-Z][\w ]{1,24}:\s+(?=I |I'|Here|Your|The )/, '');
 
-export function build(docs, { today = new Date(), horizonDays = 180, areas = BASE_AREAS, limit = 40 } = {}) {
+export function build(docs, { today = new Date(), horizonDays = 180, areas = BASE_AREAS, limit = 40, mail = null } = {}) {
   const t0 = iso(today), t1 = iso(new Date(today.getTime() + horizonDays * 864e5));
   const tasks = [], upcoming = [], decisions = [], seen = new Set();
   for (const d of docs) {
     if (d.para === 'Archive') continue;
+    // emails: only what the sorter kept (people, school, sport, moto) — their to-dos come from what people asked you
+    const isMail = d.source === 'Email', info = isMail ? mail?.get(d.id) : null;
+    if (isMail && !info?.keep) continue;
     let section = '';
     const item = (text) => {
       const a = classify(text, section, areas);
       return { text: clean(text), id: d.id, title: d.title, source: d.source, section, area: a !== 'Other' ? a : d.area };
     };
-    for (let line of (d.text || '').split('\n')) {
+    if (isMail) for (const t of info.tasks || []) if (!seen.has(t.toLowerCase())) { seen.add(t.toLowerCase()); tasks.push({ ...item(t), mail: true }); }
+    const lines = isMail ? (d.mail?.messages || []).filter(m => !(d.mail.me || []).includes(m.from?.addr)).flatMap(m => String(m.text || '').split('\n').map(l => [l, (m.date || '').slice(0, 10)]))
+      : (d.text || '').split('\n').map(l => [l, '']);
+    for (let [line, base] of lines) {
       line = line.trim();
       if (!line || line.length > 1200) continue;
       if (/^#{1,6}\s/.test(line)) { section = clean(line); continue; }
@@ -50,20 +64,20 @@ export function build(docs, { today = new Date(), horizonDays = 180, areas = BAS
         continue;
       }
       if (line.length > 400) continue;
-      for (const rx of TASK_RES) {
+      if (!isMail) for (const rx of TASK_RES) {
         const m = line.match(rx);
         if (m) { const t = clean(m[1]); if (!seen.has(t.toLowerCase()) && !DONE.test(t.split(' ')[0])) { seen.add(t.toLowerCase()); tasks.push(item(t)); } }
       }
-      const m = line.match(DECISION);
+      const m = !isMail && line.match(DECISION);
       if (m) {
         const t = /^(rule|[a-z]+ wants|[a-z]+ approved)$/i.test(m[1]) ? `${m[1]}: ${m[2]}` : m[2];
         if (!seen.has(t.toLowerCase())) { seen.add(t.toLowerCase()); decisions.push({ ...item(t), created: d.created }); }
       }
       if (SKIP_DATE.test(line)) continue;
-      for (const [rx, kind] of DATE_RES) {
+      for (const [rx, kind] of base ? [...DATE_RES, [DM_RX, 'dm']] : DATE_RES) {
         rx.lastIndex = 0; let mm;
         while ((mm = rx.exec(line))) {
-          const day = toDate(mm, kind);
+          const day = kind === 'dm' ? dmNear(mm, base) : toDate(mm, kind);
           if (day && day >= t0 && day <= t1) {
             const key = day + clean(line).slice(0, 80).toLowerCase();
             if (!seen.has(key)) { seen.add(key); upcoming.push({ date: day, ...item(line.slice(0, 260)) }); }

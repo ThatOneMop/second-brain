@@ -24,6 +24,9 @@ var files embed.FS
 
 var version = "dev"
 
+// brand is set at build time from web-app/js/config.js (company) — see tools/build-desktop.sh
+var brand = "Second Brain"
+
 const defaultPort = 8765 // same address as the older launcher, so your notes stay in the same browser storage
 
 func main() {
@@ -34,7 +37,7 @@ func main() {
 	idle := flag.Duration("idle-exit", 8*time.Hour, "quit after this long with no use (0 = never)")
 	flag.Parse()
 	if *showVersion {
-		fmt.Println("Second Brain desktop", version)
+		fmt.Println(brand+" desktop", version)
 		return
 	}
 	for _, t := range [][2]string{{".js", "text/javascript; charset=utf-8"}, {".webmanifest", "application/manifest+json"}, {".svg", "image/svg+xml"}, {".json", "application/json"}, {".i8", "application/octet-stream"}, {".f32", "application/octet-stream"}} {
@@ -43,7 +46,7 @@ func main() {
 
 	url := fmt.Sprintf("http://127.0.0.1:%d/", *port)
 	if alreadyRunning(*port) { // a second launch just opens another window
-		fmt.Println("Second Brain is already running at", url)
+		fmt.Println(brand+" is already running at", url)
 		if !*noBrowser {
 			open(url, *plainBrowser)
 		}
@@ -55,7 +58,7 @@ func main() {
 			ln, err = net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", p))
 			if err == nil {
 				url = fmt.Sprintf("http://127.0.0.1:%d/", p)
-				fmt.Printf("Note: port %d is busy, so this time Second Brain uses %s.\nNotes saved here are kept separately from the usual address.\n", *port, url)
+				fmt.Printf("Note: port %d is busy, so this time "+brand+" uses %s.\nNotes saved here are kept separately from the usual address.\n", *port, url)
 			}
 		}
 		if err != nil {
@@ -78,6 +81,7 @@ func main() {
 		w.Write([]byte("bye"))
 		quit <- struct{}{}
 	})
+	mux.HandleFunc("/__sb_imap", func(w http.ResponseWriter, r *http.Request) { last.Store(time.Now().Unix()); imapHandler(w, r) })
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		last.Store(time.Now().Unix())
 		h := w.Header()
@@ -98,7 +102,7 @@ func main() {
 		}
 	}()
 
-	fmt.Printf("Second Brain %s is running at %s\nYour notes stay on this computer. Keep this window open while you use it — close it (or press Ctrl+C) to quit.\n", version, url)
+	fmt.Printf(brand+" %s is running at %s\nYour notes stay on this computer. Keep this window open while you use it — close it (or press Ctrl+C) to quit.\n", version, url)
 	if !*noBrowser {
 		open(url, *plainBrowser)
 	}
@@ -111,7 +115,7 @@ func main() {
 			return
 		case <-tick.C:
 			if *idle > 0 && time.Since(time.Unix(last.Load(), 0)) > *idle {
-				fmt.Println("Not used for a while — quitting. Open Second Brain again any time.")
+				fmt.Println("Not used for a while — quitting. Open " + brand + " again any time.")
 				return
 			}
 		}
@@ -126,7 +130,7 @@ func hostCheck(next http.Handler) http.Handler {
 			host = h
 		}
 		if host != "127.0.0.1" && host != "localhost" {
-			http.Error(w, "Second Brain only answers on this computer", http.StatusForbidden)
+			http.Error(w, brand+" only answers on this computer", http.StatusForbidden)
 			return
 		}
 		next.ServeHTTP(w, r)
@@ -190,7 +194,7 @@ func appBrowsers() []string {
 }
 
 func fail(msg string) {
-	fmt.Fprintln(os.Stderr, "Second Brain:", msg)
+	fmt.Fprintln(os.Stderr, brand+":", msg)
 	if runtime.GOOS == "windows" {
 		fmt.Println("Press Enter to close.")
 		fmt.Scanln()

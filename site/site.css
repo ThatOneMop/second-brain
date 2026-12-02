@@ -25,7 +25,7 @@ section{padding:56px 0}h2{font-size:clamp(26px,3.4vw,38px);margin:0 0 10px;lette
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
 .card h3{margin:6px 0 8px}.card p{margin:0;color:var(--muted)}.card .ic{font-size:28px}
 .steps{counter-reset:s}.steps .card h3::before{counter-increment:s;content:counter(s);display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:linear-gradient(90deg,var(--acc),var(--acc2));color:#04111d;font-weight:800;margin-right:10px;font-size:16px}
-.pricing{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;max-width:860px}
+.pricing{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;max-width:1120px}
 .plan{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px;display:flex;flex-direction:column}
 .plan.pro{border:2px solid var(--gold);position:relative}
 .plan .badge{position:absolute;top:-13px;left:24px;background:var(--gold);color:#1f1300;font-weight:800;font-size:12px;border-radius:8px;padding:3px 10px;letter-spacing:.05em}
@@ -43,3 +43,7 @@ footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--muted);f
 .hidden{display:none!important}
 .muted{color:var(--muted)}
 .shot.board{margin-top:28px;max-width:1000px;margin-left:auto;margin-right:auto}
+.card h3 .new{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;background:linear-gradient(90deg,var(--acc),var(--acc2));color:#04111d;border-radius:6px;padding:1px 6px;vertical-align:3px;margin-left:4px}
+.phone.see{max-width:900px;margin:24px auto 60px}.phone.see .p{width:25%}
+
+.plan.clone{border:2px solid #a78bfa;position:relative}.plan.clone .badge{background:#a78bfa;color:#1a0b3a}

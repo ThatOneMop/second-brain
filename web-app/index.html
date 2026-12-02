@@ -13,17 +13,18 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Second Brain">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://openrouter.ai http://127.0.0.1:* http://localhost:* http://*:11434; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://openrouter.ai https://gmail.googleapis.com http://127.0.0.1:* http://localhost:* http://*:11434; worker-src 'self'; manifest-src 'self'">
 <script src="js/theme.js"></script>
 <link rel="stylesheet" href="app.css">
 </head>
-<body>
+<body data-tab="ask">
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
-  <div class="brand"><img src="icons/icon.svg" alt="" width="34" height="34"><div><b>Second Brain</b><span id="proBadge" class="probadge hidden">PRO</span><small>Chief of Staff</small></div></div>
+  <div class="brand"><img src="icons/icon.svg" alt="" width="34" height="34"><div><b data-brand>Second Brain</b><span id="proBadge" class="probadge hidden">PRO</span><small>Chief of Staff</small></div></div>
   <nav id="tabs" aria-label="Sections">
-    <button data-tab="ask" class="on"><span>💬</span><em>Ask</em></button>
+    <button data-tab="ask" class="on"><span>💬</span><em>Assistant</em></button>
     <button data-tab="today"><span>☀️</span><em>Today</em></button>
+    <button data-tab="mail"><span>📬</span><em>Mail</em><i id="mailBadge" class="nbadge hidden"></i></button>
     <button data-tab="board"><span>📋</span><em>Board</em></button>
     <button data-tab="lib"><span>📚</span><em>Library</em></button>
     <button data-tab="imp"><span>📥</span><em>Import</em></button>
@@ -33,7 +34,9 @@
 </header>
 
 <main id="main" tabindex="-1">
-<section id="ask" class="tab on" aria-label="Ask">
+<section id="ask" class="tab on" aria-label="Assistant">
+  <div class="seg modeseg hidden" id="modeSeg" role="group" aria-label="Who are you talking to?"><button type="button" data-mode="assistant" aria-pressed="true">🤖 Assistant</button><button type="button" data-mode="clone" aria-pressed="false">🪞 My Clone</button></div>
+  <div id="clonePanel" class="card clone hidden" aria-label="My Clone"></div>
   <div id="welcome" class="card hero hidden">
     <div class="steps" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
     <div id="ob1">
@@ -58,13 +61,14 @@
   <div id="suggest" class="chips"></div>
   <form id="askform" autocomplete="off">
     <select id="askarea" aria-label="Search one area"><option value="">All</option></select>
-    <input id="q" placeholder="Ask your Chief of Staff…" enterkeyhint="send" aria-label="Question" autocomplete="off">
+    <input id="q" placeholder="Ask, or tell me: plan my day · remind me to… · note: …" enterkeyhint="send" aria-label="Question" autocomplete="off">
     <button aria-label="Ask">➤</button>
   </form>
 </section>
 
 <section id="today" class="tab" aria-labelledby="hello">
   <h2 id="hello">Today</h2>
+  <div id="planCard" class="card plan hidden" aria-labelledby="planH"></div>
   <div id="changes" class="card changes hidden" aria-labelledby="chH"></div>
   <div class="card todos">
     <div class="todohead"><h3 id="todoH">✅ To-dos <span id="ntasks" class="pill"></span></h3>
@@ -77,6 +81,26 @@
   <div class="grid3 two">
     <div class="card"><h3>📅 Coming up</h3><ul id="upcoming" class="list"></ul></div>
     <div class="card"><h3>🧭 Decisions &amp; rules</h3><ul id="decisions" class="list"></ul></div>
+  </div>
+</section>
+
+<section id="mail" class="tab" aria-labelledby="mailH">
+  <div class="mailhead"><h2 id="mailH">📬 Mail <small id="mailSum"></small></h2>
+    <div class="row-btns tight"><button id="mailImport" class="ghost small-btn">📥 Add emails</button><button id="gmailBtn" class="ghost small-btn">🔗 Connect Gmail <span class="lock pro-lock">PRO</span></button><button id="aiSortBtn" class="ghost small-btn">✨ AI sort <span class="lock pro-lock">PRO</span></button></div></div>
+  <input type="file" id="mailFiles" multiple accept=".mbox,.eml,.zip,.mbx,message/rfc822,application/mbox,application/zip" class="sr" aria-label="Choose email files" tabindex="-1">
+  <div id="mailEmpty" class="card hero hidden">
+    <h3>Sort your email — privately, on this device</h3>
+    <p>Second Brain sorts your email into <b>⚡ Needs you</b>, School, Sport / Swim, Moto, Receipts, Newsletters, Promotions and Spam-ish, writes a one-line summary of each thread, puts what people ask you to do on your to-do list, and drafts replies for you to copy. <b>It never sends email.</b></p>
+    <p class="muted small">Bring email in as a file: <b>Gmail</b> → Google Takeout (Mail) gives a <code>.zip</code>/<code>.mbox</code>; <b>Apple Mail / Thunderbird</b> → export a mailbox (<code>.mbox</code>); <b>Outlook</b> → drag emails out as <code>.eml</code>. Pro can connect Gmail directly with your own Google client ID.</p>
+    <div class="row-btns"><button id="mailImport2">📥 Choose email files</button><button id="mailExample" class="ghost">Try an example mailbox</button></div>
+  </div>
+  <div id="mailMain" class="hidden">
+    <div id="mailCats" class="chips" role="group" aria-label="Email categories"></div>
+    <input id="mailSearch" type="search" placeholder="Search emails…" aria-label="Search emails">
+    <div class="mailgrid">
+      <div><ul id="mailList" class="maillist" aria-label="Email threads"></ul><button id="mailMore" class="ghost hidden">Show more</button></div>
+      <article id="mailPane" class="mailpane card" aria-label="Email thread"></article>
+    </div>
   </div>
 </section>
 
@@ -115,12 +139,12 @@
 <section id="set" class="tab" aria-label="Settings">
   <h2>Settings</h2>
   <div class="card pro" id="procard">
-    <h3>⭐ Second Brain Pro <span id="proStatus" class="pill"></span></h3>
+    <h3>⭐ <span data-brand>Second Brain</span> Pro <span id="proStatus" class="pill"></span></h3>
     <div id="proFree">
       <p>Everything you need is free. Pro adds extras and supports the project:</p>
       <ul class="feat" id="proFeatures"></ul>
       <div class="row-btns"><a id="buyBtn" class="btn" target="_blank" rel="noopener">Get Pro</a><span id="buyNote" class="muted small"></span></div>
-      <label class="field"><span>Already bought Pro? Paste your key</span><input id="licenceKey" placeholder="SB1.…" autocomplete="off" spellcheck="false"></label>
+      <label class="field"><span>Already bought Pro or My Clone? Paste your key</span><input id="licenceKey" placeholder="SB1.…" autocomplete="off" spellcheck="false"></label>
       <div class="row-btns"><button id="activate" class="ghost">Unlock Pro</button><span id="licMsg" class="small" role="status"></span></div>
     </div>
     <div id="proOn" class="hidden">
@@ -128,6 +152,10 @@
       <p class="muted small" id="proKeyInfo"></p>
       <div class="row-btns"><button id="deactivate" class="ghost">Remove Pro from this device</button></div>
     </div>
+  </div>
+  <div class="card clonecard"><h3>🪞 My Clone <span id="cloneLicStatus" class="pill"></span></h3>
+    <p class="muted small">A separate yearly plan (<span id="clonePriceTxt"></span>): an AI version of you, built only from your own writing, on this device. Try it free for 14 days from the 💬 Assistant tab → 🪞 My Clone. Export or delete your clone any time — that's always free.</p>
+    <p class="small" id="cloneLicInfo"></p>
   </div>
   <div class="card"><h3>🙋 About you</h3>
     <label class="field"><span>Your name</span><input id="ownerName" placeholder="e.g. Sam"></label>
@@ -153,6 +181,24 @@
     <p class="muted small">Understands meaning, not just matching words — so "who helps me with corners?" finds your coach. Runs on this device: a one-off 7.6 MB download, then works offline. Nothing you type leaves the device.</p>
     <label class="radio"><input type="checkbox" id="semOn"> <span>Use smart search</span></label>
     <label class="radio"><input type="checkbox" id="remindOn"> <span>Remind me about to-dos due today (a notification when I open the app)</span></label>
+  </div>
+  <div class="card" id="mailSet"><h3>📬 Email</h3>
+    <label class="field"><span>When importing, keep email from the last</span><select id="mailMonths"><option value="3">3 months</option><option value="6">6 months</option><option value="12">12 months</option><option value="24">2 years</option><option value="0">Everything (big mailboxes get slow)</option></select></label>
+    <label class="field"><span>My email addresses (so I know which emails you sent)</span><input id="mailMe" placeholder="you@example.com, school@example.com" autocomplete="off" spellcheck="false"></label>
+    <div id="mailRules"></div>
+    <details class="sub"><summary><b>Connect Gmail directly</b> <span class="lock pro-lock">PRO</span></summary>
+      <p class="muted small">Gmail connect uses <b>your own</b> free Google OAuth client ID, so no Second Brain server ever sees your email. It asks for read-only access; the sign-in token stays in this tab's memory and is thrown away after the download. Setting up a client ID needs a Google Cloud account — if you're under 18, ask a parent to help (steps in the <a href="https://github.com/ThatOneMop/second-brain/blob/main/docs/GMAIL-SETUP.md" target="_blank" rel="noopener">Gmail setup guide</a>). No setup? Google Takeout files work for free.</p>
+      <label class="field"><span>Your Google OAuth client ID</span><input id="gmailClient" placeholder="1234-abc.apps.googleusercontent.com" autocomplete="off" spellcheck="false"></label>
+      <p class="muted small">Authorised redirect URI to add in Google Cloud: <code id="gmailRedirect"></code></p>
+    </details>
+    <details class="sub" id="imapBox" hidden><summary><b>IMAP (desktop app)</b> <span class="lock pro-lock">PRO</span></summary>
+      <p class="muted small">Downloads straight from your email server through the desktop app on this computer. Use an <b>app password</b>. Your password is used once and never saved. Encrypted connections (TLS) only.</p>
+      <div class="imapgrid"><label class="field"><span>Server</span><input id="imapHost" placeholder="imap.example.com" autocomplete="off"></label><label class="field"><span>Port</span><input id="imapPort" type="number" value="993" min="1" max="65535"></label></div>
+      <label class="field"><span>Username</span><input id="imapUser" autocomplete="username"></label>
+      <label class="field"><span>App password (not saved)</span><input id="imapPass" type="password" autocomplete="off"></label>
+      <div class="row-btns"><button id="imapGo" class="ghost">⬇ Fetch my inbox</button><span id="imapMsg" class="small" role="status"></span></div>
+    </details>
+    <div class="row-btns"><button id="saveMail" class="ghost">Save email settings</button></div>
   </div>
   <div class="card" id="deskCard" hidden><h3>🖥️ Desktop app <span id="deskVer" class="pill"></span></h3>
     <p class="muted small">Second Brain is running as an app on this computer. Your notes are saved in this window's storage on this computer only.</p>
@@ -186,7 +232,7 @@
   </div>
   <div class="card danger"><h3>🧹 Start fresh</h3><button id="wipe" class="warn">Delete everything on this device</button></div>
   <footer class="links" id="links"></footer>
-  <p class="muted small center">Second Brain v0.4 · runs fully in your browser · no account</p>
+  <p class="muted small center"><span data-brand>Second Brain</span> v0.5 · runs fully in your browser · no account</p>
 </section>
 </main>
 
@@ -206,6 +252,15 @@
     <pre id="mText" tabindex="0"></pre>
   </div>
 </div>
+<button id="fab" class="fab" aria-label="Quick capture (press N)" title="Quick capture (N)">＋</button>
+<dialog id="capture" aria-labelledby="capH">
+  <form id="capForm" method="dialog">
+    <h3 id="capH">Quick capture</h3>
+    <input id="capText" placeholder="e.g. Email coach about Saturday by Friday" aria-label="What to capture" autocomplete="off" required>
+    <div class="seg capseg" role="radiogroup" aria-label="Save as"><label><input type="radio" name="capKind" value="todo" checked> ✅ To-do</label><label><input type="radio" name="capKind" value="note"> 📝 Note</label></div>
+    <div class="row-btns"><button id="capSave" value="save">Save</button><button id="capCancel" type="button" class="ghost">Cancel</button></div>
+  </form>
+</dialog>
 <div id="printArea" aria-hidden="true"></div>
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 <div id="dropOverlay" class="hidden" aria-hidden="true">Drop to add to your second brain</div>

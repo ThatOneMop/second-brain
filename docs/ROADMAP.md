@@ -34,6 +34,33 @@ See RESEARCH.md and PLAN.md.
 - Done: on-device smart search (potion-base-8M, 7.6 MB, cached offline, falls back to keyword search); hardened ChatGPT (branches, tools, images), Claude (+projects), Gemini Takeout (HTML/JSON), Grok importers with streaming for big files and clear error messages; re-importing a newer export updates notes in place; to-dos with due dates, reminders, status board, "what changed since last time", weekly digest + .ics (Pro); desktop apps for Windows, Mac and Linux.
 - Next ideas: code-sign the desktop apps (needs a paid certificate — adult decision), a bigger optional model for better smart search, sync between devices.
 
+### v0.5 status (3 Dec 2026) — email sorter + assistant
+- Done: 📬 Mail — import `.mbox`, `.eml` and Gmail Takeout; threads; on-device sorting into ⚡ Needs you / School / Sport / Moto / Personal / Receipts / Newsletters / Promotions / Spam-ish with a reason for each; your own rules (sender or whole domain) with Undo; summaries, to-dos into the to-do list, reply drafts you copy (never sends). Pro: AI sorting / summaries / drafts with your own AI, Gmail connect (your own client ID, read-only), IMAP via the desktop app.
+- Done: 🤖 Assistant — "plan my day", "remind me to…", "done: …", "note: …", "which emails need a reply?", "summarise this week", "find …", with Undo and cited sources; quick capture (＋ / N); today's plan card.
+- Next ideas: Outlook/Microsoft 365 connect, calendar import (.ics) into the plan, unsubscribe helper, smarter reply drafts offline, a real-account test of Gmail/IMAP.
+
+### v0.5 — 🪞 My Clone (3 Dec 2026)
+- Done: an on-device clone profile built only from your own writing (your chat turns, your notes, emails you sent);
+  style, greetings/sign-offs, phrases, interests, opinions; editable; answers as you with sources; copy-only drafts in your
+  voice (also in Mail); "would I say this?" score; export/delete; consent required (self only, no impersonation, no voice
+  or face cloning). Optional own-key AI clone answers.
+- Billing: separate **yearly** licence (signed SB1 key with an expiry date, checked offline), 14-day free preview per
+  device, renewal reminder 30 days before the end. Checkout "Coming soon".
+
+### Future — 🧍 My Clone 3D avatar (not built)
+A 3D version of **you** that your clone speaks through.
+- **Self-only, with consent:** you make an avatar of yourself only — never of other people. No cloning of real voices:
+  it speaks with a generic text-to-speech voice you choose.
+- **Ways to make the avatar (candidates):**
+  1. A ready-made / customisable avatar in the open **VRM** format (e.g. made in VRoid Studio), loaded from a file.
+  2. A **Blender**-made avatar exported as glTF/GLB.
+  3. **From your own selfies/photos:** an on-device head/face mesh fit (e.g. MediaPipe Face Landmarker → a template
+     head) or a photo-to-3D / Gaussian-splat reconstruction — heavier; check model licences and keep photos on device.
+- **Rendering + speech:** three.js (with three-vrm) in the browser/desktop app; lip-sync from TTS visemes or simple
+  audio-amplitude mouth movement; idle animations; works offline where possible.
+- **Safety:** a visible "AI avatar" label, no exporting deep-fake video, consent check before importing photos,
+  delete the avatar and its photos in one tap.
+
 ## Phase 2 — Better brain (week 1)
 - Local embeddings (e.g. Ollama `nomic-embed-text`) blended with keyword search (hybrid search).
 - "Related notes" panel (Reor idea), pin/edit notes, quick-capture box ("remember that ...").

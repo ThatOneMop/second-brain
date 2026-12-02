@@ -169,6 +169,1967 @@
    "tags": [],
    "para": "Project",
    "pinned": false
+  },
+  {
+   "id": "1dfowc5oln0",
+   "hash": "1dfowc5oln0",
+   "title": "Game night?",
+   "source": "Email",
+   "path": "",
+   "created": "2026-12-02T09:20",
+   "added": "2026-12-02T00:00:00.000Z",
+   "text": "From: Jordan <jordan@friends.example>\nTo: Sam <sam@home.example>\nSubject: Game night?\n\nJordan (2026-12-02 09:20):\nHey! Are you free Saturday night for game night? I want to playtest Rocket Kart again. Bring your controller.",
+   "extId": "mail:game1@friends.example",
+   "mail": {
+    "key": "game1@friends.example",
+    "from": {
+     "name": "Jordan",
+     "addr": "jordan@friends.example"
+    },
+    "participants": [
+     {
+      "name": "Jordan",
+      "addr": "jordan@friends.example"
+     },
+     {
+      "name": "Sam",
+      "addr": "sam@home.example"
+     }
+    ],
+    "count": 1,
+    "latest": {
+     "from": {
+      "name": "Jordan",
+      "addr": "jordan@friends.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-12-02T09:20",
+     "subject": "Game night?",
+     "text": "Hey! Are you free Saturday night for game night? I want to playtest Rocket Kart again. Bring your controller.",
+     "attachments": []
+    },
+    "lastIn": {
+     "from": {
+      "name": "Jordan",
+      "addr": "jordan@friends.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-12-02T09:20",
+     "subject": "Game night?",
+     "text": "Hey! Are you free Saturday night for game night? I want to playtest Rocket Kart again. Bring your controller.",
+     "attachments": []
+    },
+    "fromMeLast": false,
+    "messages": [
+     {
+      "from": {
+       "name": "Jordan",
+       "addr": "jordan@friends.example"
+      },
+      "to": [
+       {
+        "name": "Sam",
+        "addr": "sam@home.example"
+       }
+      ],
+      "cc": [],
+      "date": "2026-12-02T09:20",
+      "subject": "Game night?",
+      "text": "Hey! Are you free Saturday night for game night? I want to playtest Rocket Kart again. Bring your controller.",
+      "attachments": []
+     }
+    ],
+    "labels": [
+     "Inbox"
+    ],
+    "bulk": false,
+    "auto": false,
+    "listUnsubscribe": false,
+    "htmlOnly": false,
+    "attachments": 0,
+    "me": [
+     "sam@home.example"
+    ]
+   },
+   "area": "Game Dev",
+   "tags": [],
+   "para": "Resource",
+   "pinned": false
+  },
+  {
+   "id": "2dqo6rw9nom",
+   "hash": "2dqo6rw9nom",
+   "title": "Urgent: your account will be suspended",
+   "source": "Email",
+   "path": "",
+   "created": "2026-12-02T02:00",
+   "added": "2026-12-02T00:00:00.000Z",
+   "text": "From: Account Security <security@paypa1-support.example>\nTo: Sam <sam@home.example>\nSubject: Urgent: your account will be suspended\n\nAccount Security (2026-12-02 02:00):\nWe noticed unusual activity. Verify your account now or it will be suspended. Enter your password at the link below.",
+   "extId": "mail:phish1@paypa1-support.example",
+   "mail": {
+    "key": "phish1@paypa1-support.example",
+    "from": {
+     "name": "Account Security",
+     "addr": "security@paypa1-support.example"
+    },
+    "participants": [
+     {
+      "name": "Account Security",
+      "addr": "security@paypa1-support.example"
+     },
+     {
+      "name": "Sam",
+      "addr": "sam@home.example"
+     }
+    ],
+    "count": 1,
+    "latest": {
+     "from": {
+      "name": "Account Security",
+      "addr": "security@paypa1-support.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-12-02T02:00",
+     "subject": "Urgent: your account will be suspended",
+     "text": "We noticed unusual activity. Verify your account now or it will be suspended. Enter your password at the link below.",
+     "attachments": []
+    },
+    "lastIn": {
+     "from": {
+      "name": "Account Security",
+      "addr": "security@paypa1-support.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-12-02T02:00",
+     "subject": "Urgent: your account will be suspended",
+     "text": "We noticed unusual activity. Verify your account now or it will be suspended. Enter your password at the link below.",
+     "attachments": []
+    },
+    "fromMeLast": false,
+    "messages": [
+     {
+      "from": {
+       "name": "Account Security",
+       "addr": "security@paypa1-support.example"
+      },
+      "to": [
+       {
+        "name": "Sam",
+        "addr": "sam@home.example"
+       }
+      ],
+      "cc": [],
+      "date": "2026-12-02T02:00",
+      "subject": "Urgent: your account will be suspended",
+      "text": "We noticed unusual activity. Verify your account now or it will be suspended. Enter your password at the link below.",
+      "attachments": []
+     }
+    ],
+    "labels": [
+     "Inbox"
+    ],
+    "bulk": false,
+    "auto": false,
+    "listUnsubscribe": false,
+    "htmlOnly": false,
+    "attachments": 0,
+    "me": [
+     "sam@home.example"
+    ]
+   },
+   "area": "Other",
+   "tags": [],
+   "para": "Resource",
+   "pinned": false
+  },
+  {
+   "id": "1xgv3jkz5w3",
+   "hash": "1xgv3jkz5w3",
+   "title": "Trailer for the race",
+   "source": "Email",
+   "path": "",
+   "created": "2026-12-01T19:15",
+   "added": "2026-12-02T00:00:00.000Z",
+   "text": "From: Uncle Dave <dave@family.example>\nTo: Sam <sam@home.example>\nSubject: Trailer for the race\n\nUncle Dave (2026-12-01 19:15):\nHey mate,\n\nI can drop the bike trailer off on Sunday. Does 10am suit?\n\nDave",
+   "extId": "mail:trailer1@family.example",
+   "mail": {
+    "key": "trailer1@family.example",
+    "from": {
+     "name": "Uncle Dave",
+     "addr": "dave@family.example"
+    },
+    "participants": [
+     {
+      "name": "Uncle Dave",
+      "addr": "dave@family.example"
+     },
+     {
+      "name": "Sam",
+      "addr": "sam@home.example"
+     }
+    ],
+    "count": 1,
+    "latest": {
+     "from": {
+      "name": "Uncle Dave",
+      "addr": "dave@family.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-12-01T19:15",
+     "subject": "Trailer for the race",
+     "text": "Hey mate,\n\nI can drop the bike trailer off on Sunday. Does 10am suit?\n\nDave",
+     "attachments": []
+    },
+    "lastIn": {
+     "from": {
+      "name": "Uncle Dave",
+      "addr": "dave@family.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-12-01T19:15",
+     "subject": "Trailer for the race",
+     "text": "Hey mate,\n\nI can drop the bike trailer off on Sunday. Does 10am suit?\n\nDave",
+     "attachments": []
+    },
+    "fromMeLast": false,
+    "messages": [
+     {
+      "from": {
+       "name": "Uncle Dave",
+       "addr": "dave@family.example"
+      },
+      "to": [
+       {
+        "name": "Sam",
+        "addr": "sam@home.example"
+       }
+      ],
+      "cc": [],
+      "date": "2026-12-01T19:15",
+      "subject": "Trailer for the race",
+      "text": "Hey mate,\n\nI can drop the bike trailer off on Sunday. Does 10am suit?\n\nDave",
+      "attachments": []
+     }
+    ],
+    "labels": [
+     "Inbox"
+    ],
+    "bulk": false,
+    "auto": false,
+    "listUnsubscribe": false,
+    "htmlOnly": false,
+    "attachments": 0,
+    "me": [
+     "sam@home.example"
+    ]
+   },
+   "area": "Moto",
+   "tags": [],
+   "para": "Resource",
+   "pinned": false
+  },
+  {
+   "id": "1jnjhqxb6zh",
+   "hash": "1jnjhqxb6zh",
+   "title": "Club championships entries close Wednesday",
+   "source": "Email",
+   "path": "",
+   "created": "2026-12-01T07:30",
+   "added": "2026-12-02T00:00:00.000Z",
+   "text": "From: Coach Kim <coach@swimclub.example>\nTo: Sam <sam@home.example>\nSubject: Club championships entries close Wednesday\n\nCoach Kim (2026-12-01 07:30):\nHi Sam,\n\nEntries for the club championships on 14 February close this Wednesday.\nPlease confirm your events by Wednesday: 100 free, 50 fly and 200 IM?\nRemember to pack goggles and a spare race cap.\n\nCoach Kim",
+   "extId": "mail:swim1@swimclub.example",
+   "mail": {
+    "key": "swim1@swimclub.example",
+    "from": {
+     "name": "Coach Kim",
+     "addr": "coach@swimclub.example"
+    },
+    "participants": [
+     {
+      "name": "Coach Kim",
+      "addr": "coach@swimclub.example"
+     },
+     {
+      "name": "Sam",
+      "addr": "sam@home.example"
+     }
+    ],
+    "count": 1,
+    "latest": {
+     "from": {
+      "name": "Coach Kim",
+      "addr": "coach@swimclub.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-12-01T07:30",
+     "subject": "Club championships entries close Wednesday",
+     "text": "Hi Sam,\n\nEntries for the club championships on 14 February close this Wednesday.\nPlease confirm your events by Wednesday: 100 free, 50 fly and 200 IM?\nRemember to pack goggles and a spare race cap.\n\nCoach Kim",
+     "attachments": []
+    },
+    "lastIn": {
+     "from": {
+      "name": "Coach Kim",
+      "addr": "coach@swimclub.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-12-01T07:30",
+     "subject": "Club championships entries close Wednesday",
+     "text": "Hi Sam,\n\nEntries for the club championships on 14 February close this Wednesday.\nPlease confirm your events by Wednesday: 100 free, 50 fly and 200 IM?\nRemember to pack goggles and a spare race cap.\n\nCoach Kim",
+     "attachments": []
+    },
+    "fromMeLast": false,
+    "messages": [
+     {
+      "from": {
+       "name": "Coach Kim",
+       "addr": "coach@swimclub.example"
+      },
+      "to": [
+       {
+        "name": "Sam",
+        "addr": "sam@home.example"
+       }
+      ],
+      "cc": [],
+      "date": "2026-12-01T07:30",
+      "subject": "Club championships entries close Wednesday",
+      "text": "Hi Sam,\n\nEntries for the club championships on 14 February close this Wednesday.\nPlease confirm your events by Wednesday: 100 free, 50 fly and 200 IM?\nRemember to pack goggles and a spare race cap.\n\nCoach Kim",
+      "attachments": []
+     }
+    ],
+    "labels": [
+     "Inbox",
+     "Important"
+    ],
+    "bulk": false,
+    "auto": false,
+    "listUnsubscribe": false,
+    "htmlOnly": false,
+    "attachments": 0,
+    "me": [
+     "sam@home.example"
+    ]
+   },
+   "area": "Swim",
+   "tags": [],
+   "para": "Resource",
+   "pinned": false
+  },
+  {
+   "id": "1v5c6gl7v37",
+   "hash": "1v5c6gl7v37",
+   "title": "40% off helmets this weekend only",
+   "source": "Email",
+   "path": "",
+   "created": "2026-12-01T06:00",
+   "added": "2026-12-02T00:00:00.000Z",
+   "text": "From: Helmet Hub <deals@helmethub.example>\nTo: Sam <sam@home.example>\nSubject: 40% off helmets this weekend only\n\nHelmet Hub (2026-12-01 06:00):\nWeekend sale!\nGet 40% off all helmets and gloves. Limited time — shop now.\nUnsubscribe",
+   "extId": "mail:promo1@helmethub.example",
+   "mail": {
+    "key": "promo1@helmethub.example",
+    "from": {
+     "name": "Helmet Hub",
+     "addr": "deals@helmethub.example"
+    },
+    "participants": [
+     {
+      "name": "Helmet Hub",
+      "addr": "deals@helmethub.example"
+     },
+     {
+      "name": "Sam",
+      "addr": "sam@home.example"
+     }
+    ],
+    "count": 1,
+    "latest": {
+     "from": {
+      "name": "Helmet Hub",
+      "addr": "deals@helmethub.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-12-01T06:00",
+     "subject": "40% off helmets this weekend only",
+     "text": "Weekend sale!\nGet 40% off all helmets and gloves. Limited time — shop now.\nUnsubscribe",
+     "attachments": []
+    },
+    "lastIn": {
+     "from": {
+      "name": "Helmet Hub",
+      "addr": "deals@helmethub.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-12-01T06:00",
+     "subject": "40% off helmets this weekend only",
+     "text": "Weekend sale!\nGet 40% off all helmets and gloves. Limited time — shop now.\nUnsubscribe",
+     "attachments": []
+    },
+    "fromMeLast": false,
+    "messages": [
+     {
+      "from": {
+       "name": "Helmet Hub",
+       "addr": "deals@helmethub.example"
+      },
+      "to": [
+       {
+        "name": "Sam",
+        "addr": "sam@home.example"
+       }
+      ],
+      "cc": [],
+      "date": "2026-12-01T06:00",
+      "subject": "40% off helmets this weekend only",
+      "text": "Weekend sale!\nGet 40% off all helmets and gloves. Limited time — shop now.\nUnsubscribe",
+      "attachments": []
+     }
+    ],
+    "labels": [
+     "Inbox",
+     "Category Promotions"
+    ],
+    "bulk": true,
+    "auto": false,
+    "listUnsubscribe": true,
+    "htmlOnly": true,
+    "attachments": 0,
+    "me": [
+     "sam@home.example"
+    ]
+   },
+   "area": "Other",
+   "tags": [],
+   "para": "Resource",
+   "pinned": false
+  },
+  {
+   "id": "ge2tyx1r6s",
+   "hash": "ge2tyx1r6s",
+   "title": "CONGRATULATIONS!!! You have WON a $1000 gift card",
+   "source": "Email",
+   "path": "",
+   "created": "2026-12-01T03:00",
+   "added": "2026-12-02T00:00:00.000Z",
+   "text": "From: Prize Centre <winner@claim-prizes.example>\nTo: Sam <sam@home.example>\nSubject: CONGRATULATIONS!!! You have WON a $1000 gift card\n\nPrize Centre (2026-12-01 03:00):\nDear winner, you have been selected! Click here to claim your $1000 gift card now. Act fast, offer expires in 24 hours.",
+   "extId": "mail:spam1@claim-prizes.example",
+   "mail": {
+    "key": "spam1@claim-prizes.example",
+    "from": {
+     "name": "Prize Centre",
+     "addr": "winner@claim-prizes.example"
+    },
+    "participants": [
+     {
+      "name": "Prize Centre",
+      "addr": "winner@claim-prizes.example"
+     },
+     {
+      "name": "Sam",
+      "addr": "sam@home.example"
+     }
+    ],
+    "count": 1,
+    "latest": {
+     "from": {
+      "name": "Prize Centre",
+      "addr": "winner@claim-prizes.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-12-01T03:00",
+     "subject": "CONGRATULATIONS!!! You have WON a $1000 gift card",
+     "text": "Dear winner, you have been selected! Click here to claim your $1000 gift card now. Act fast, offer expires in 24 hours.",
+     "attachments": []
+    },
+    "lastIn": {
+     "from": {
+      "name": "Prize Centre",
+      "addr": "winner@claim-prizes.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-12-01T03:00",
+     "subject": "CONGRATULATIONS!!! You have WON a $1000 gift card",
+     "text": "Dear winner, you have been selected! Click here to claim your $1000 gift card now. Act fast, offer expires in 24 hours.",
+     "attachments": []
+    },
+    "fromMeLast": false,
+    "messages": [
+     {
+      "from": {
+       "name": "Prize Centre",
+       "addr": "winner@claim-prizes.example"
+      },
+      "to": [
+       {
+        "name": "Sam",
+        "addr": "sam@home.example"
+       }
+      ],
+      "cc": [],
+      "date": "2026-12-01T03:00",
+      "subject": "CONGRATULATIONS!!! You have WON a $1000 gift card",
+      "text": "Dear winner, you have been selected! Click here to claim your $1000 gift card now. Act fast, offer expires in 24 hours.",
+      "attachments": []
+     }
+    ],
+    "labels": [
+     "Spam"
+    ],
+    "bulk": false,
+    "auto": false,
+    "listUnsubscribe": false,
+    "htmlOnly": false,
+    "attachments": 0,
+    "me": [
+     "sam@home.example"
+    ]
+   },
+   "area": "Other",
+   "tags": [],
+   "para": "Resource",
+   "pinned": false
+  },
+  {
+   "id": "1r43ixe1f7t",
+   "hash": "1r43ixe1f7t",
+   "title": "Saturday session",
+   "source": "Email",
+   "path": "",
+   "created": "2026-11-30T13:00",
+   "added": "2026-12-02T00:00:00.000Z",
+   "text": "From: Coach Riley <riley@moto.example>\nTo: Sam <sam@home.example>\nSubject: Saturday session\n\nCoach Riley (2026-11-30 10:00):\nHi Sam,\n\nCan you come at 8am on Saturday? We'll work on corners and starts.\n\nSam (2026-11-30 12:00):\nYes, see you there!\n\nCoach Riley (2026-11-30 13:00):\nGreat. Bring your gloves and goggles.\nCan you also send me your race number by Thursday?\n\nRiley",
+   "extId": "mail:ride1@moto.example",
+   "mail": {
+    "key": "ride1@moto.example",
+    "from": {
+     "name": "Coach Riley",
+     "addr": "riley@moto.example"
+    },
+    "participants": [
+     {
+      "name": "Coach Riley",
+      "addr": "riley@moto.example"
+     },
+     {
+      "name": "Sam",
+      "addr": "sam@home.example"
+     }
+    ],
+    "count": 3,
+    "latest": {
+     "from": {
+      "name": "Coach Riley",
+      "addr": "riley@moto.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-11-30T13:00",
+     "subject": "Re: Saturday session",
+     "text": "Great. Bring your gloves and goggles.\nCan you also send me your race number by Thursday?\n\nRiley",
+     "attachments": []
+    },
+    "lastIn": {
+     "from": {
+      "name": "Coach Riley",
+      "addr": "riley@moto.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-11-30T13:00",
+     "subject": "Re: Saturday session",
+     "text": "Great. Bring your gloves and goggles.\nCan you also send me your race number by Thursday?\n\nRiley",
+     "attachments": []
+    },
+    "fromMeLast": false,
+    "messages": [
+     {
+      "from": {
+       "name": "Coach Riley",
+       "addr": "riley@moto.example"
+      },
+      "to": [
+       {
+        "name": "Sam",
+        "addr": "sam@home.example"
+       }
+      ],
+      "cc": [],
+      "date": "2026-11-30T10:00",
+      "subject": "Saturday session",
+      "text": "Hi Sam,\n\nCan you come at 8am on Saturday? We'll work on corners and starts.",
+      "attachments": []
+     },
+     {
+      "from": {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      },
+      "to": [
+       {
+        "name": "Coach Riley",
+        "addr": "riley@moto.example"
+       }
+      ],
+      "cc": [],
+      "date": "2026-11-30T12:00",
+      "subject": "Re: Saturday session",
+      "text": "Yes, see you there!",
+      "attachments": []
+     },
+     {
+      "from": {
+       "name": "Coach Riley",
+       "addr": "riley@moto.example"
+      },
+      "to": [
+       {
+        "name": "Sam",
+        "addr": "sam@home.example"
+       }
+      ],
+      "cc": [],
+      "date": "2026-11-30T13:00",
+      "subject": "Re: Saturday session",
+      "text": "Great. Bring your gloves and goggles.\nCan you also send me your race number by Thursday?\n\nRiley",
+      "attachments": []
+     }
+    ],
+    "labels": [
+     "Inbox",
+     "Sent"
+    ],
+    "bulk": false,
+    "auto": false,
+    "listUnsubscribe": false,
+    "htmlOnly": false,
+    "attachments": 0,
+    "me": [
+     "sam@home.example"
+    ]
+   },
+   "area": "Moto",
+   "tags": [],
+   "para": "Resource",
+   "pinned": false
+  },
+  {
+   "id": "mtq3strs8v",
+   "hash": "mtq3strs8v",
+   "title": "Science excursion permission note",
+   "source": "Email",
+   "path": "",
+   "created": "2026-11-30T08:45",
+   "added": "2026-12-02T00:00:00.000Z",
+   "text": "From: Anita Patel <a.patel@school.example>\nTo: Sam <sam@home.example>\nSubject: Science excursion permission note\n\nAnita Patel (2026-11-30 08:40):\nHi Sam,\n\nThe Year 7 science excursion to the museum is on Thursday 10 December.\nPlease bring the signed permission note by Friday. Could you also let me know if you need a packed lunch?\n\nThanks,\nMs Patel\nScience teacher\n\nAnita Patel (2026-11-30 08:45):\nHere is the permission note to print and sign. Return it by Friday please.\n[attachments: permission-note.pdf]",
+   "extId": "mail:sci1@school.example",
+   "mail": {
+    "key": "sci1@school.example",
+    "from": {
+     "name": "Anita Patel",
+     "addr": "a.patel@school.example"
+    },
+    "participants": [
+     {
+      "name": "Anita Patel",
+      "addr": "a.patel@school.example"
+     },
+     {
+      "name": "Sam",
+      "addr": "sam@home.example"
+     }
+    ],
+    "count": 2,
+    "latest": {
+     "from": {
+      "name": "Anita Patel",
+      "addr": "a.patel@school.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-11-30T08:45",
+     "subject": "Permission note — museum excursion",
+     "text": "Here is the permission note to print and sign. Return it by Friday please.",
+     "attachments": [
+      "permission-note.pdf"
+     ]
+    },
+    "lastIn": {
+     "from": {
+      "name": "Anita Patel",
+      "addr": "a.patel@school.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-11-30T08:45",
+     "subject": "Permission note — museum excursion",
+     "text": "Here is the permission note to print and sign. Return it by Friday please.",
+     "attachments": [
+      "permission-note.pdf"
+     ]
+    },
+    "fromMeLast": false,
+    "messages": [
+     {
+      "from": {
+       "name": "Anita Patel",
+       "addr": "a.patel@school.example"
+      },
+      "to": [
+       {
+        "name": "Sam",
+        "addr": "sam@home.example"
+       }
+      ],
+      "cc": [],
+      "date": "2026-11-30T08:40",
+      "subject": "Science excursion permission note",
+      "text": "Hi Sam,\n\nThe Year 7 science excursion to the museum is on Thursday 10 December.\nPlease bring the signed permission note by Friday. Could you also let me know if you need a packed lunch?\n\nThanks,\nMs Patel\nScience teacher",
+      "attachments": []
+     },
+     {
+      "from": {
+       "name": "Anita Patel",
+       "addr": "a.patel@school.example"
+      },
+      "to": [
+       {
+        "name": "Sam",
+        "addr": "sam@home.example"
+       }
+      ],
+      "cc": [],
+      "date": "2026-11-30T08:45",
+      "subject": "Permission note — museum excursion",
+      "text": "Here is the permission note to print and sign. Return it by Friday please.",
+      "attachments": [
+       "permission-note.pdf"
+      ]
+     }
+    ],
+    "labels": [
+     "Inbox",
+     "Important"
+    ],
+    "bulk": false,
+    "auto": false,
+    "listUnsubscribe": false,
+    "htmlOnly": false,
+    "attachments": 1,
+    "me": [
+     "sam@home.example"
+    ]
+   },
+   "area": "School",
+   "tags": [],
+   "para": "Resource",
+   "pinned": false
+  },
+  {
+   "id": "jcor7i9vb2",
+   "hash": "jcor7i9vb2",
+   "title": "This week in game dev: physics tips",
+   "source": "Email",
+   "path": "",
+   "created": "2026-11-30T06:00",
+   "added": "2026-12-02T00:00:00.000Z",
+   "text": "From: Dev Weekly <hello@devweekly.example>\nTo: Sam <sam@home.example>\nSubject: This week in game dev: physics tips\n\nDev Weekly (2026-11-30 06:00):\nDev Weekly, issue 112.\n\n1. Five tips for kart physics that feel great.\n2. How to playtest with friends.\n3. A free sprite pack.",
+   "extId": "mail:dev112@devweekly.example",
+   "mail": {
+    "key": "dev112@devweekly.example",
+    "from": {
+     "name": "Dev Weekly",
+     "addr": "hello@devweekly.example"
+    },
+    "participants": [
+     {
+      "name": "Dev Weekly",
+      "addr": "hello@devweekly.example"
+     },
+     {
+      "name": "Sam",
+      "addr": "sam@home.example"
+     }
+    ],
+    "count": 1,
+    "latest": {
+     "from": {
+      "name": "Dev Weekly",
+      "addr": "hello@devweekly.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-11-30T06:00",
+     "subject": "This week in game dev: physics tips",
+     "text": "Dev Weekly, issue 112.\n\n1. Five tips for kart physics that feel great.\n2. How to playtest with friends.\n3. A free sprite pack.",
+     "attachments": []
+    },
+    "lastIn": {
+     "from": {
+      "name": "Dev Weekly",
+      "addr": "hello@devweekly.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-11-30T06:00",
+     "subject": "This week in game dev: physics tips",
+     "text": "Dev Weekly, issue 112.\n\n1. Five tips for kart physics that feel great.\n2. How to playtest with friends.\n3. A free sprite pack.",
+     "attachments": []
+    },
+    "fromMeLast": false,
+    "messages": [
+     {
+      "from": {
+       "name": "Dev Weekly",
+       "addr": "hello@devweekly.example"
+      },
+      "to": [
+       {
+        "name": "Sam",
+        "addr": "sam@home.example"
+       }
+      ],
+      "cc": [],
+      "date": "2026-11-30T06:00",
+      "subject": "This week in game dev: physics tips",
+      "text": "Dev Weekly, issue 112.\n\n1. Five tips for kart physics that feel great.\n2. How to playtest with friends.\n3. A free sprite pack.",
+      "attachments": []
+     }
+    ],
+    "labels": [
+     "Inbox"
+    ],
+    "bulk": true,
+    "auto": false,
+    "listUnsubscribe": true,
+    "htmlOnly": false,
+    "attachments": 0,
+    "me": [
+     "sam@home.example"
+    ]
+   },
+   "area": "Game Dev",
+   "tags": [],
+   "para": "Resource",
+   "pinned": false
+  },
+  {
+   "id": "2bvntpsflm7",
+   "hash": "2bvntpsflm7",
+   "title": "Your receipt from Game Store",
+   "source": "Email",
+   "path": "",
+   "created": "2026-11-29T20:00",
+   "added": "2026-12-02T00:00:00.000Z",
+   "text": "From: Game Store <no-reply@gamestore.example>\nTo: Sam <sam@home.example>\nSubject: Your receipt from Game Store\n\nGame Store (2026-11-29 20:00):\nReceipt\nRocket Kart soundtrack\nTotal: $4.99\nPaid with gift card",
+   "extId": "mail:rcpt1@gamestore.example",
+   "mail": {
+    "key": "rcpt1@gamestore.example",
+    "from": {
+     "name": "Game Store",
+     "addr": "no-reply@gamestore.example"
+    },
+    "participants": [
+     {
+      "name": "Game Store",
+      "addr": "no-reply@gamestore.example"
+     },
+     {
+      "name": "Sam",
+      "addr": "sam@home.example"
+     }
+    ],
+    "count": 1,
+    "latest": {
+     "from": {
+      "name": "Game Store",
+      "addr": "no-reply@gamestore.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-11-29T20:00",
+     "subject": "Your receipt from Game Store",
+     "text": "Receipt\nRocket Kart soundtrack\nTotal: $4.99\nPaid with gift card",
+     "attachments": []
+    },
+    "lastIn": {
+     "from": {
+      "name": "Game Store",
+      "addr": "no-reply@gamestore.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-11-29T20:00",
+     "subject": "Your receipt from Game Store",
+     "text": "Receipt\nRocket Kart soundtrack\nTotal: $4.99\nPaid with gift card",
+     "attachments": []
+    },
+    "fromMeLast": false,
+    "messages": [
+     {
+      "from": {
+       "name": "Game Store",
+       "addr": "no-reply@gamestore.example"
+      },
+      "to": [
+       {
+        "name": "Sam",
+        "addr": "sam@home.example"
+       }
+      ],
+      "cc": [],
+      "date": "2026-11-29T20:00",
+      "subject": "Your receipt from Game Store",
+      "text": "Receipt\nRocket Kart soundtrack\nTotal: $4.99\nPaid with gift card",
+      "attachments": []
+     }
+    ],
+    "labels": [
+     "Inbox"
+    ],
+    "bulk": false,
+    "auto": false,
+    "listUnsubscribe": false,
+    "htmlOnly": true,
+    "attachments": 0,
+    "me": [
+     "sam@home.example"
+    ]
+   },
+   "area": "Game Dev",
+   "tags": [],
+   "para": "Resource",
+   "pinned": false
+  },
+  {
+   "id": "2bx5ikciv1d",
+   "hash": "2bx5ikciv1d",
+   "title": "Booking confirmed: bike service",
+   "source": "Email",
+   "path": "",
+   "created": "2026-11-29T11:00",
+   "added": "2026-12-02T00:00:00.000Z",
+   "text": "From: Dirt Bike Shop <service@bikeshop.example>\nTo: Sam <sam@home.example>\nSubject: Booking confirmed: bike service\n\nDirt Bike Shop (2026-11-29 11:00):\nYour bike service is booked for Tuesday 8 December at 9:00 am.\nWe'll change the oil and air filter. Reply to this email to change your booking.",
+   "extId": "mail:svc1@bikeshop.example",
+   "mail": {
+    "key": "svc1@bikeshop.example",
+    "from": {
+     "name": "Dirt Bike Shop",
+     "addr": "service@bikeshop.example"
+    },
+    "participants": [
+     {
+      "name": "Dirt Bike Shop",
+      "addr": "service@bikeshop.example"
+     },
+     {
+      "name": "Sam",
+      "addr": "sam@home.example"
+     }
+    ],
+    "count": 1,
+    "latest": {
+     "from": {
+      "name": "Dirt Bike Shop",
+      "addr": "service@bikeshop.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-11-29T11:00",
+     "subject": "Booking confirmed: bike service",
+     "text": "Your bike service is booked for Tuesday 8 December at 9:00 am.\nWe'll change the oil and air filter. Reply to this email to change your booking.",
+     "attachments": []
+    },
+    "lastIn": {
+     "from": {
+      "name": "Dirt Bike Shop",
+      "addr": "service@bikeshop.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-11-29T11:00",
+     "subject": "Booking confirmed: bike service",
+     "text": "Your bike service is booked for Tuesday 8 December at 9:00 am.\nWe'll change the oil and air filter. Reply to this email to change your booking.",
+     "attachments": []
+    },
+    "fromMeLast": false,
+    "messages": [
+     {
+      "from": {
+       "name": "Dirt Bike Shop",
+       "addr": "service@bikeshop.example"
+      },
+      "to": [
+       {
+        "name": "Sam",
+        "addr": "sam@home.example"
+       }
+      ],
+      "cc": [],
+      "date": "2026-11-29T11:00",
+      "subject": "Booking confirmed: bike service",
+      "text": "Your bike service is booked for Tuesday 8 December at 9:00 am.\nWe'll change the oil and air filter. Reply to this email to change your booking.",
+      "attachments": []
+     }
+    ],
+    "labels": [
+     "Inbox"
+    ],
+    "bulk": false,
+    "auto": true,
+    "listUnsubscribe": false,
+    "htmlOnly": false,
+    "attachments": 0,
+    "me": [
+     "sam@home.example"
+    ]
+   },
+   "area": "Moto",
+   "tags": [],
+   "para": "Resource",
+   "pinned": false
+  },
+  {
+   "id": "20iz4yjwogw",
+   "hash": "20iz4yjwogw",
+   "title": "Science café: volcanoes night",
+   "source": "Email",
+   "path": "",
+   "created": "2026-11-28T12:00",
+   "added": "2026-12-02T00:00:00.000Z",
+   "text": "From: Café Science <news@cafescience.example>\nTo: Sam <sam@home.example>\nSubject: Science café: volcanoes night\n\nCafé Science (2026-11-28 12:00):\nBienvenue! Our next science café is about volcanoes. Entry is free and there's hot chocolate.",
+   "extId": "mail:cafe1@cafescience.example",
+   "mail": {
+    "key": "cafe1@cafescience.example",
+    "from": {
+     "name": "Café Science",
+     "addr": "news@cafescience.example"
+    },
+    "participants": [
+     {
+      "name": "Café Science",
+      "addr": "news@cafescience.example"
+     },
+     {
+      "name": "Sam",
+      "addr": "sam@home.example"
+     }
+    ],
+    "count": 1,
+    "latest": {
+     "from": {
+      "name": "Café Science",
+      "addr": "news@cafescience.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-11-28T12:00",
+     "subject": "Science café: volcanoes night",
+     "text": "Bienvenue! Our next science café is about volcanoes. Entry is free and there's hot chocolate.",
+     "attachments": []
+    },
+    "lastIn": {
+     "from": {
+      "name": "Café Science",
+      "addr": "news@cafescience.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-11-28T12:00",
+     "subject": "Science café: volcanoes night",
+     "text": "Bienvenue! Our next science café is about volcanoes. Entry is free and there's hot chocolate.",
+     "attachments": []
+    },
+    "fromMeLast": false,
+    "messages": [
+     {
+      "from": {
+       "name": "Café Science",
+       "addr": "news@cafescience.example"
+      },
+      "to": [
+       {
+        "name": "Sam",
+        "addr": "sam@home.example"
+       }
+      ],
+      "cc": [],
+      "date": "2026-11-28T12:00",
+      "subject": "Science café: volcanoes night",
+      "text": "Bienvenue! Our next science café is about volcanoes. Entry is free and there's hot chocolate.",
+      "attachments": []
+     }
+    ],
+    "labels": [
+     "Inbox"
+    ],
+    "bulk": true,
+    "auto": false,
+    "listUnsubscribe": true,
+    "htmlOnly": false,
+    "attachments": 0,
+    "me": [
+     "sam@home.example"
+    ]
+   },
+   "area": "School",
+   "tags": [],
+   "para": "Resource",
+   "pinned": false
+  },
+  {
+   "id": "1hcr6hbkncl",
+   "hash": "1hcr6hbkncl",
+   "title": "Swim club news: new lane times",
+   "source": "Email",
+   "path": "",
+   "created": "2026-11-28T09:00",
+   "added": "2026-12-02T00:00:00.000Z",
+   "text": "From: Swim Club <news@swimclub.example>\nTo: Sam <sam@home.example>\nSubject: Swim club news: new lane times\n\nSwim Club (2026-11-28 09:00):\nSwim club news.\n\nFrom next week, squad lanes start at 5:30 am. The pool is closed on 25 December.\nGreat results at the carnival, everyone!",
+   "extId": "mail:swimnl@swimclub.example",
+   "mail": {
+    "key": "swimnl@swimclub.example",
+    "from": {
+     "name": "Swim Club",
+     "addr": "news@swimclub.example"
+    },
+    "participants": [
+     {
+      "name": "Swim Club",
+      "addr": "news@swimclub.example"
+     },
+     {
+      "name": "Sam",
+      "addr": "sam@home.example"
+     }
+    ],
+    "count": 1,
+    "latest": {
+     "from": {
+      "name": "Swim Club",
+      "addr": "news@swimclub.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-11-28T09:00",
+     "subject": "Swim club news: new lane times",
+     "text": "Swim club news.\n\nFrom next week, squad lanes start at 5:30 am. The pool is closed on 25 December.\nGreat results at the carnival, everyone!",
+     "attachments": []
+    },
+    "lastIn": {
+     "from": {
+      "name": "Swim Club",
+      "addr": "news@swimclub.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-11-28T09:00",
+     "subject": "Swim club news: new lane times",
+     "text": "Swim club news.\n\nFrom next week, squad lanes start at 5:30 am. The pool is closed on 25 December.\nGreat results at the carnival, everyone!",
+     "attachments": []
+    },
+    "fromMeLast": false,
+    "messages": [
+     {
+      "from": {
+       "name": "Swim Club",
+       "addr": "news@swimclub.example"
+      },
+      "to": [
+       {
+        "name": "Sam",
+        "addr": "sam@home.example"
+       }
+      ],
+      "cc": [],
+      "date": "2026-11-28T09:00",
+      "subject": "Swim club news: new lane times",
+      "text": "Swim club news.\n\nFrom next week, squad lanes start at 5:30 am. The pool is closed on 25 December.\nGreat results at the carnival, everyone!",
+      "attachments": []
+     }
+    ],
+    "labels": [
+     "Inbox",
+     "Category Updates"
+    ],
+    "bulk": true,
+    "auto": false,
+    "listUnsubscribe": true,
+    "htmlOnly": false,
+    "attachments": 0,
+    "me": [
+     "sam@home.example"
+    ]
+   },
+   "area": "Swim",
+   "tags": [],
+   "para": "Resource",
+   "pinned": false
+  },
+  {
+   "id": "xcqicw1m8t",
+   "hash": "xcqicw1m8t",
+   "title": "Term 4 newsletter: carnival, concert and holidays",
+   "source": "Email",
+   "path": "",
+   "created": "2026-11-27T16:00",
+   "added": "2026-12-02T00:00:00.000Z",
+   "text": "From: Riverside School <newsletter@school.example>\nTo: Sam <sam@home.example>\nSubject: Term 4 newsletter: carnival, concert and holidays\n\nRiverside School (2026-11-27 16:00):\nRiverside School newsletter, week 8.\n\nThe end-of-year concert is on 15 December in the hall. Holidays start 18 December.\nThe school swimming carnival photos are now on the website.",
+   "extId": "mail:nl8@school.example",
+   "mail": {
+    "key": "nl8@school.example",
+    "from": {
+     "name": "Riverside School",
+     "addr": "newsletter@school.example"
+    },
+    "participants": [
+     {
+      "name": "Riverside School",
+      "addr": "newsletter@school.example"
+     },
+     {
+      "name": "Sam",
+      "addr": "sam@home.example"
+     }
+    ],
+    "count": 1,
+    "latest": {
+     "from": {
+      "name": "Riverside School",
+      "addr": "newsletter@school.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-11-27T16:00",
+     "subject": "Term 4 newsletter: carnival, concert and holidays",
+     "text": "Riverside School newsletter, week 8.\n\nThe end-of-year concert is on 15 December in the hall. Holidays start 18 December.\nThe school swimming carnival photos are now on the website.",
+     "attachments": []
+    },
+    "lastIn": {
+     "from": {
+      "name": "Riverside School",
+      "addr": "newsletter@school.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-11-27T16:00",
+     "subject": "Term 4 newsletter: carnival, concert and holidays",
+     "text": "Riverside School newsletter, week 8.\n\nThe end-of-year concert is on 15 December in the hall. Holidays start 18 December.\nThe school swimming carnival photos are now on the website.",
+     "attachments": []
+    },
+    "fromMeLast": false,
+    "messages": [
+     {
+      "from": {
+       "name": "Riverside School",
+       "addr": "newsletter@school.example"
+      },
+      "to": [
+       {
+        "name": "Sam",
+        "addr": "sam@home.example"
+       }
+      ],
+      "cc": [],
+      "date": "2026-11-27T16:00",
+      "subject": "Term 4 newsletter: carnival, concert and holidays",
+      "text": "Riverside School newsletter, week 8.\n\nThe end-of-year concert is on 15 December in the hall. Holidays start 18 December.\nThe school swimming carnival photos are now on the website.",
+      "attachments": []
+     }
+    ],
+    "labels": [
+     "Inbox",
+     "Category Updates"
+    ],
+    "bulk": true,
+    "auto": false,
+    "listUnsubscribe": true,
+    "htmlOnly": false,
+    "attachments": 0,
+    "me": [
+     "sam@home.example"
+    ]
+   },
+   "area": "School",
+   "tags": [],
+   "para": "Resource",
+   "pinned": false
+  },
+  {
+   "id": "oqo3c8v8ha",
+   "hash": "oqo3c8v8ha",
+   "title": "Black Friday: up to 70% off games",
+   "source": "Email",
+   "path": "",
+   "created": "2026-11-27T07:00",
+   "added": "2026-12-02T00:00:00.000Z",
+   "text": "From: Game Store <deals@gamestore.example>\nTo: Sam <sam@home.example>\nSubject: Black Friday: up to 70% off games\n\nGame Store (2026-11-27 07:00):\nBlack Friday deals are here. Save up to 70% on top games. Use code KART10 for an extra 10% off. Offer ends Monday.",
+   "extId": "mail:promo2@gamestore.example",
+   "mail": {
+    "key": "promo2@gamestore.example",
+    "from": {
+     "name": "Game Store",
+     "addr": "deals@gamestore.example"
+    },
+    "participants": [
+     {
+      "name": "Game Store",
+      "addr": "deals@gamestore.example"
+     },
+     {
+      "name": "Sam",
+      "addr": "sam@home.example"
+     }
+    ],
+    "count": 1,
+    "latest": {
+     "from": {
+      "name": "Game Store",
+      "addr": "deals@gamestore.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-11-27T07:00",
+     "subject": "Black Friday: up to 70% off games",
+     "text": "Black Friday deals are here. Save up to 70% on top games. Use code KART10 for an extra 10% off. Offer ends Monday.",
+     "attachments": []
+    },
+    "lastIn": {
+     "from": {
+      "name": "Game Store",
+      "addr": "deals@gamestore.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-11-27T07:00",
+     "subject": "Black Friday: up to 70% off games",
+     "text": "Black Friday deals are here. Save up to 70% on top games. Use code KART10 for an extra 10% off. Offer ends Monday.",
+     "attachments": []
+    },
+    "fromMeLast": false,
+    "messages": [
+     {
+      "from": {
+       "name": "Game Store",
+       "addr": "deals@gamestore.example"
+      },
+      "to": [
+       {
+        "name": "Sam",
+        "addr": "sam@home.example"
+       }
+      ],
+      "cc": [],
+      "date": "2026-11-27T07:00",
+      "subject": "Black Friday: up to 70% off games",
+      "text": "Black Friday deals are here. Save up to 70% on top games. Use code KART10 for an extra 10% off. Offer ends Monday.",
+      "attachments": []
+     }
+    ],
+    "labels": [
+     "Inbox",
+     "Category Promotions"
+    ],
+    "bulk": true,
+    "auto": false,
+    "listUnsubscribe": true,
+    "htmlOnly": false,
+    "attachments": 0,
+    "me": [
+     "sam@home.example"
+    ]
+   },
+   "area": "Game Dev",
+   "tags": [],
+   "para": "Resource",
+   "pinned": false
+  },
+  {
+   "id": "1gnbb3vb9m3",
+   "hash": "1gnbb3vb9m3",
+   "title": "Maths test moved",
+   "source": "Email",
+   "path": "",
+   "created": "2026-11-26T15:05",
+   "added": "2026-12-02T00:00:00.000Z",
+   "text": "From: Mr Nguyen <j.nguyen@school.example>\nTo: Year 7 Maths <y7maths@school.example>\nSubject: Maths test moved\n\nMr Nguyen (2026-11-26 15:05):\nHi everyone,\n\nJust a heads up: the maths test on fractions has moved to 10 March 2027. Revise chapters 4 and 5.\n\nMr Nguyen",
+   "extId": "mail:math1@school.example",
+   "mail": {
+    "key": "math1@school.example",
+    "from": {
+     "name": "Mr Nguyen",
+     "addr": "j.nguyen@school.example"
+    },
+    "participants": [
+     {
+      "name": "Mr Nguyen",
+      "addr": "j.nguyen@school.example"
+     },
+     {
+      "name": "Year 7 Maths",
+      "addr": "y7maths@school.example"
+     }
+    ],
+    "count": 1,
+    "latest": {
+     "from": {
+      "name": "Mr Nguyen",
+      "addr": "j.nguyen@school.example"
+     },
+     "to": [
+      {
+       "name": "Year 7 Maths",
+       "addr": "y7maths@school.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-11-26T15:05",
+     "subject": "Maths test moved",
+     "text": "Hi everyone,\n\nJust a heads up: the maths test on fractions has moved to 10 March 2027. Revise chapters 4 and 5.\n\nMr Nguyen",
+     "attachments": []
+    },
+    "lastIn": {
+     "from": {
+      "name": "Mr Nguyen",
+      "addr": "j.nguyen@school.example"
+     },
+     "to": [
+      {
+       "name": "Year 7 Maths",
+       "addr": "y7maths@school.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-11-26T15:05",
+     "subject": "Maths test moved",
+     "text": "Hi everyone,\n\nJust a heads up: the maths test on fractions has moved to 10 March 2027. Revise chapters 4 and 5.\n\nMr Nguyen",
+     "attachments": []
+    },
+    "fromMeLast": false,
+    "messages": [
+     {
+      "from": {
+       "name": "Mr Nguyen",
+       "addr": "j.nguyen@school.example"
+      },
+      "to": [
+       {
+        "name": "Year 7 Maths",
+        "addr": "y7maths@school.example"
+       }
+      ],
+      "cc": [],
+      "date": "2026-11-26T15:05",
+      "subject": "Maths test moved",
+      "text": "Hi everyone,\n\nJust a heads up: the maths test on fractions has moved to 10 March 2027. Revise chapters 4 and 5.\n\nMr Nguyen",
+      "attachments": []
+     }
+    ],
+    "labels": [
+     "Inbox"
+    ],
+    "bulk": false,
+    "auto": false,
+    "listUnsubscribe": false,
+    "htmlOnly": false,
+    "attachments": 0,
+    "me": [
+     "sam@home.example"
+    ]
+   },
+   "area": "School",
+   "tags": [],
+   "para": "Resource",
+   "pinned": false
+  },
+  {
+   "id": "8sggmkxcvq",
+   "hash": "8sggmkxcvq",
+   "title": "Your order #10457 — tax invoice",
+   "source": "Email",
+   "path": "",
+   "created": "2026-11-25T14:00",
+   "added": "2026-12-02T00:00:00.000Z",
+   "text": "From: Gear Shop <orders@gearshop.example>\nTo: Sam <sam@home.example>\nSubject: Your order #10457 — tax invoice\n\nGear Shop (2026-11-25 14:00):\nThanks for your order!\n\nOrder #10457\nRiding gloves (M)     A$49.95\nGoggles               A$40.00\nTotal paid: A$89.95 (incl. GST)\n\nTrack your parcel in your account.",
+   "extId": "mail:ord1@gearshop.example",
+   "mail": {
+    "key": "ord1@gearshop.example",
+    "from": {
+     "name": "Gear Shop",
+     "addr": "orders@gearshop.example"
+    },
+    "participants": [
+     {
+      "name": "Gear Shop",
+      "addr": "orders@gearshop.example"
+     },
+     {
+      "name": "Sam",
+      "addr": "sam@home.example"
+     }
+    ],
+    "count": 1,
+    "latest": {
+     "from": {
+      "name": "Gear Shop",
+      "addr": "orders@gearshop.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-11-25T14:00",
+     "subject": "Your order #10457 — tax invoice",
+     "text": "Thanks for your order!\n\nOrder #10457\nRiding gloves (M)     A$49.95\nGoggles               A$40.00\nTotal paid: A$89.95 (incl. GST)\n\nTrack your parcel in your account.",
+     "attachments": []
+    },
+    "lastIn": {
+     "from": {
+      "name": "Gear Shop",
+      "addr": "orders@gearshop.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-11-25T14:00",
+     "subject": "Your order #10457 — tax invoice",
+     "text": "Thanks for your order!\n\nOrder #10457\nRiding gloves (M)     A$49.95\nGoggles               A$40.00\nTotal paid: A$89.95 (incl. GST)\n\nTrack your parcel in your account.",
+     "attachments": []
+    },
+    "fromMeLast": false,
+    "messages": [
+     {
+      "from": {
+       "name": "Gear Shop",
+       "addr": "orders@gearshop.example"
+      },
+      "to": [
+       {
+        "name": "Sam",
+        "addr": "sam@home.example"
+       }
+      ],
+      "cc": [],
+      "date": "2026-11-25T14:00",
+      "subject": "Your order #10457 — tax invoice",
+      "text": "Thanks for your order!\n\nOrder #10457\nRiding gloves (M)     A$49.95\nGoggles               A$40.00\nTotal paid: A$89.95 (incl. GST)\n\nTrack your parcel in your account.",
+      "attachments": []
+     }
+    ],
+    "labels": [
+     "Inbox"
+    ],
+    "bulk": false,
+    "auto": true,
+    "listUnsubscribe": false,
+    "htmlOnly": false,
+    "attachments": 0,
+    "me": [
+     "sam@home.example"
+    ]
+   },
+   "area": "Moto",
+   "tags": [],
+   "para": "Resource",
+   "pinned": false
+  },
+  {
+   "id": "211rlvz8469",
+   "hash": "211rlvz8469",
+   "title": "Maths tutor time",
+   "source": "Email",
+   "path": "",
+   "created": "2026-11-24T20:00",
+   "added": "2026-12-02T00:00:00.000Z",
+   "text": "From: Mr Lee <tutor@learn.example>\nTo: Sam <sam@home.example>\nSubject: Maths tutor time\n\nSam (2026-11-24 18:00):\nHi Mr Lee, can we move tutoring to 4pm on Tuesday? Thanks, Sam\n\nMr Lee (2026-11-24 19:00):\nSure, 4pm Tuesday is fine.\n\nSam (2026-11-24 20:00):\nGreat, thanks! See you then.",
+   "extId": "mail:tut1@home.example",
+   "mail": {
+    "key": "tut1@home.example",
+    "from": {
+     "name": "Mr Lee",
+     "addr": "tutor@learn.example"
+    },
+    "participants": [
+     {
+      "name": "Sam",
+      "addr": "sam@home.example"
+     },
+     {
+      "name": "Mr Lee",
+      "addr": "tutor@learn.example"
+     }
+    ],
+    "count": 3,
+    "latest": {
+     "from": {
+      "name": "Sam",
+      "addr": "sam@home.example"
+     },
+     "to": [
+      {
+       "name": "Mr Lee",
+       "addr": "tutor@learn.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-11-24T20:00",
+     "subject": "Re: Maths tutor time",
+     "text": "Great, thanks! See you then.",
+     "attachments": []
+    },
+    "lastIn": {
+     "from": {
+      "name": "Mr Lee",
+      "addr": "tutor@learn.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-11-24T19:00",
+     "subject": "Re: Maths tutor time",
+     "text": "Sure, 4pm Tuesday is fine.",
+     "attachments": []
+    },
+    "fromMeLast": true,
+    "messages": [
+     {
+      "from": {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      },
+      "to": [
+       {
+        "name": "Mr Lee",
+        "addr": "tutor@learn.example"
+       }
+      ],
+      "cc": [],
+      "date": "2026-11-24T18:00",
+      "subject": "Maths tutor time",
+      "text": "Hi Mr Lee, can we move tutoring to 4pm on Tuesday? Thanks, Sam",
+      "attachments": []
+     },
+     {
+      "from": {
+       "name": "Mr Lee",
+       "addr": "tutor@learn.example"
+      },
+      "to": [
+       {
+        "name": "Sam",
+        "addr": "sam@home.example"
+       }
+      ],
+      "cc": [],
+      "date": "2026-11-24T19:00",
+      "subject": "Re: Maths tutor time",
+      "text": "Sure, 4pm Tuesday is fine.",
+      "attachments": []
+     },
+     {
+      "from": {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      },
+      "to": [
+       {
+        "name": "Mr Lee",
+        "addr": "tutor@learn.example"
+       }
+      ],
+      "cc": [],
+      "date": "2026-11-24T20:00",
+      "subject": "Re: Maths tutor time",
+      "text": "Great, thanks! See you then.",
+      "attachments": []
+     }
+    ],
+    "labels": [
+     "Sent",
+     "Inbox"
+    ],
+    "bulk": false,
+    "auto": false,
+    "listUnsubscribe": false,
+    "htmlOnly": false,
+    "attachments": 0,
+    "me": [
+     "sam@home.example"
+    ]
+   },
+   "area": "School",
+   "tags": [],
+   "para": "Resource",
+   "pinned": false
+  },
+  {
+   "id": "1co6oj01jvv",
+   "hash": "1co6oj01jvv",
+   "title": "Your password was changed",
+   "source": "Email",
+   "path": "",
+   "created": "2026-11-23T21:00",
+   "added": "2026-12-02T00:00:00.000Z",
+   "text": "From: Game Platform <no-reply@gameplatform.example>\nTo: Sam <sam@home.example>\nSubject: Your password was changed\n\nGame Platform (2026-11-23 21:00):\nThe password for your Game Platform account was changed. If this was you, you can ignore this email.",
+   "extId": "mail:pw1@gameplatform.example",
+   "mail": {
+    "key": "pw1@gameplatform.example",
+    "from": {
+     "name": "Game Platform",
+     "addr": "no-reply@gameplatform.example"
+    },
+    "participants": [
+     {
+      "name": "Game Platform",
+      "addr": "no-reply@gameplatform.example"
+     },
+     {
+      "name": "Sam",
+      "addr": "sam@home.example"
+     }
+    ],
+    "count": 1,
+    "latest": {
+     "from": {
+      "name": "Game Platform",
+      "addr": "no-reply@gameplatform.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-11-23T21:00",
+     "subject": "Your password was changed",
+     "text": "The password for your Game Platform account was changed. If this was you, you can ignore this email.",
+     "attachments": []
+    },
+    "lastIn": {
+     "from": {
+      "name": "Game Platform",
+      "addr": "no-reply@gameplatform.example"
+     },
+     "to": [
+      {
+       "name": "Sam",
+       "addr": "sam@home.example"
+      }
+     ],
+     "cc": [],
+     "date": "2026-11-23T21:00",
+     "subject": "Your password was changed",
+     "text": "The password for your Game Platform account was changed. If this was you, you can ignore this email.",
+     "attachments": []
+    },
+    "fromMeLast": false,
+    "messages": [
+     {
+      "from": {
+       "name": "Game Platform",
+       "addr": "no-reply@gameplatform.example"
+      },
+      "to": [
+       {
+        "name": "Sam",
+        "addr": "sam@home.example"
+       }
+      ],
+      "cc": [],
+      "date": "2026-11-23T21:00",
+      "subject": "Your password was changed",
+      "text": "The password for your Game Platform account was changed. If this was you, you can ignore this email.",
+      "attachments": []
+     }
+    ],
+    "labels": [
+     "Inbox"
+    ],
+    "bulk": false,
+    "auto": true,
+    "listUnsubscribe": false,
+    "htmlOnly": false,
+    "attachments": 0,
+    "me": [
+     "sam@home.example"
+    ]
+   },
+   "area": "Game Dev",
+   "tags": [],
+   "para": "Resource",
+   "pinned": false
   }
  ],
  "note": "EXAMPLE DATA — made up for trying the app"

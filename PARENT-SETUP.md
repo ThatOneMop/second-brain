@@ -61,6 +61,26 @@ handles GST/VAT and sales tax worldwide for you).
 4. Optional: make a "notify me" form (e.g. a Google Form asking only for an email) for the
    waitlist, or skip this — the default sends people to GitHub "Watch → Releases".
 
+### 2b. The yearly product: 🪞 My Clone (A$39 a year)
+
+My Clone is a **separate yearly subscription** — it does not replace or change the A$29 one-off Pro.
+In the same provider, create a second product:
+
+- Name: **My Clone (yearly)**
+- Price: **A$39 per year**, **subscription, billed yearly** (Lemon Squeezy: "Subscription" → yearly;
+  Stripe Payment Link: "Recurring" → yearly; Gumroad: "Membership" → yearly).
+- Free trial: **leave it off in the provider** — the app already gives a 14-day free preview with no card.
+- Description: "An AI version of you, built only from your own writing, on your device. Answers as
+  you, drafts in your voice (copy-only), 'would I say this?' check. Yearly licence key by email within
+  24 hours; we email a new key each year when it renews. Cancel any time in your receipt email."
+- Make sure buyers can cancel themselves (all three providers include a "manage subscription" link
+  in receipts). Refund policy: 14 days from each yearly payment.
+- Copy its checkout link for step 3 (`cloneCheckoutUrl`).
+
+Why A$39 a year: there are no servers to pay for (it runs on the buyer's device, and AI answers use
+their own key), the audience is students and families, and it sits well below similar products
+(Replika Pro is about US$50 a year; "AI clone" tools like Delphi charge from about US$24–79 a month).
+
 ## 3. Paste the link into the site
 
 1. On GitHub, open `web-app/js/config.js` and click the **pencil (Edit)** button
@@ -68,6 +88,7 @@ handles GST/VAT and sales tax worldwide for you).
 2. Change these lines:
    ```js
    checkoutUrl: 'PASTE-YOUR-PAYMENT-LINK-HERE',
+   cloneCheckoutUrl: 'PASTE-THE-MY-CLONE-YEARLY-LINK-HERE',   // optional, the yearly product
    waitlistUrl: '',                 // optional: your notify-me form link
    licencePublicKey: PASTE-THE-PUBLIC-KEY-LINE-FROM-STEP-1,
    ```
@@ -94,6 +115,24 @@ handles GST/VAT and sales tax worldwide for you).
    > Questions or a refund within 14 days: just reply to this email.
 4. Keep a simple list: order number → key id (the id is printed by
    `node tools/licence.mjs verify <key>`).
+
+### 4b. My Clone yearly keys (each new year and each renewal)
+
+1. For a new My Clone order, make a **yearly** key (it expires one year from today):
+   ```
+   node tools/licence.mjs issue-clone ~/second-brain-licence-key.json "order 2001"
+   ```
+2. When the provider tells you a subscription **renewed**, make the next key starting from the old
+   expiry date, so nobody loses days by renewing early:
+   ```
+   node tools/licence.mjs issue-clone ~/second-brain-licence-key.json "order 2001 renewal 2027" 2028-12-03
+   ```
+   (the last part is the new end date = old end date + 1 year).
+3. Email the buyer the activation link the same way as Pro (subject e.g. "Your My Clone key for
+   2027–28"). Keys are checked offline; the app shows "Renew in N days" 30 days before the end and
+   pauses the clone (keeping the profile) after it.
+4. If they cancel, do nothing — the key simply runs out on its end date. Refund within 14 days of a
+   yearly payment → also add the key id to `revokedKeyIds` (below).
 
 ## 5. Refunds and revoking
 
@@ -122,10 +161,20 @@ Removing those warnings needs an adult to buy a code-signing certificate (Window
 A$100–700 a year) and/or join the Apple Developer Program (US$99 a year) and notarise the Mac app.
 Nothing has been bought or signed up for — only do this if you decide it's worth it.
 
+## 8. Gmail connect (optional, Pro, free)
+
+Pro users can connect Gmail with **their own** Google OAuth client ID (no Second Brain server is
+involved). Making a client ID means creating a free Google Cloud project and accepting Google's
+terms, so an adult should do it with the young person. No credit card is needed — if Google asks
+for one, stop. Steps: [`docs/GMAIL-SETUP.md`](docs/GMAIL-SETUP.md). Without it, Gmail still works
+for free through a Google Takeout file.
+
 ## Checklist
 
 - [ ] Signing key made on your computer and backed up (never on GitHub)
 - [ ] Payment account in an adult's name, product at A$29 one-off, 14-day refunds
+- [ ] (Optional) My Clone product at A$39, billed yearly, no provider trial, buyers can cancel; `cloneCheckoutUrl` pasted
 - [ ] `checkoutUrl` and `licencePublicKey` pasted into `web-app/js/config.js` and committed
 - [ ] Test purchase → key issued → activation link works → refunded
+- [ ] My Clone test: `issue-clone` key → "unlocked until …" shows in Settings → refunded
 - [ ] Privacy/terms read, contact details OK

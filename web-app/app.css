@@ -163,3 +163,66 @@ details.grp summary{cursor:pointer;list-style:none}details.grp summary::-webkit-
 #printArea{display:none}
 @media print{body.printing>*:not(#printArea){display:none!important}body.printing #printArea{display:block;color:#000;background:#fff;font:14px/1.5 system-ui,sans-serif;padding:20px}}
 .problem{color:var(--warn)}.report details summary{cursor:pointer}
+/* v0.5: mail, assistant, quick capture */
+nav button{position:relative}
+.nbadge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--gold);color:#1f1300;font:800 11px/18px system-ui;font-style:normal;text-align:center}
+.mailhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}.mailhead h2{margin-bottom:4px}
+.chip .n{opacity:.75;font-weight:700;margin-left:2px}
+#mailSearch{margin:4px 0 10px}
+.mailgrid{display:grid;grid-template-columns:minmax(300px,2fr) 3fr;gap:14px;align-items:start}
+.maillist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.mrow{display:grid;grid-template-columns:1fr auto;gap:0 8px;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-weight:400;min-height:0}
+.mrow:hover{border-color:var(--line2)}.mrow.on{border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}
+.mrow.act{background:color-mix(in srgb,var(--gold) 7%,var(--card))}
+.mfrom{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mrow time{color:var(--muted);font-size:12px}
+.msubj{grid-column:1/-1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msnip{grid-column:1/-1;color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.msnip .tag{margin-left:0}
+.bolt{margin-right:4px}.mnone{padding:14px}
+.mailpane{position:sticky;top:76px;max-height:calc(100vh - 100px);overflow:auto;margin:0}
+.mailpane h3{margin:0 0 2px;font-size:18px}.mailpane .phead p{margin:0 0 8px}
+.mback{display:none}
+.why{margin:6px 0 10px}.why .tag{margin-left:0;font-size:12px}
+.needs{background:color-mix(in srgb,var(--gold) 12%,var(--card));border:1px solid color-mix(in srgb,var(--gold) 40%,transparent);border-radius:12px;padding:10px 12px;margin:8px 0}
+.needs.warnbox{background:#f8717114;border-color:#f8717150}
+.msum,.mtasks,.draft,.mmove{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.msum p{margin:4px 0 8px}.ais{color:var(--acc2)}
+.draft textarea{margin-top:8px;font-size:15px}
+.mmove .field{margin:0 0 4px}.mmove select{max-width:320px}
+.msgs{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}.msgs summary{cursor:pointer;color:var(--muted);font-weight:600}
+.mmsg{border-left:2px solid var(--line2);padding:2px 0 2px 10px;margin:10px 0}.mmsg p{margin:0}
+.mtext{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.row-btns.tight{margin-top:6px;gap:6px}
+.imapgrid{display:grid;grid-template-columns:1fr 110px;gap:8px}
+.card.plan{border-color:color-mix(in srgb,var(--acc) 45%,transparent)}.plantop{font-size:15px}
+.fab{position:fixed;right:max(16px,calc(50% - 550px));bottom:calc(84px + var(--safe-b));width:52px;height:52px;border-radius:50%;padding:0;justify-content:center;font-size:26px;z-index:7;box-shadow:0 8px 24px #0006;background:linear-gradient(135deg,var(--acc),var(--acc2))}
+body[data-tab=ask] .fab{display:none}
+dialog#capture{border:1px solid var(--line2);border-radius:16px;background:var(--card);color:var(--ink);padding:18px;width:min(460px,calc(100vw - 24px))}
+dialog#capture::backdrop{background:#0009}
+.capseg{margin:10px 0 0}.capseg label{flex:1;display:flex;gap:6px;align-items:center;justify-content:center;padding:8px;border-radius:9px;cursor:pointer;font-weight:600}
+.capseg input{width:auto}.capseg label:has(input:checked){background:var(--line2)}
+.toast .small-btn{margin-left:8px;min-height:30px;padding:4px 10px;color:#f1f5f9;background:#ffffff1a}
+@media (max-width:899px){
+  .mailgrid{grid-template-columns:1fr}
+  .mailpane{display:none}
+  .mailpane.open{display:block;position:fixed;inset:0;max-height:none;z-index:8;border-radius:0;border:0;padding:12px 14px calc(90px + var(--safe-b));top:0}
+  .mback{display:inline-flex;margin-bottom:8px}
+}
+@media (max-width:720px){
+  nav button{padding:4px 2px;flex:1;min-width:0;font-size:10.5px}
+  nav button em{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .nbadge{right:calc(50% - 22px);top:0}
+  .fab{bottom:calc(76px + var(--safe-b));right:14px;width:48px;height:48px}
+  body[data-tab=ask] .fab{display:none}
+}
+@media (max-width:720px){#mailCats{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}#mailCats .chip{flex:none}}
+/* My Clone */
+.modeseg{max-width:420px;margin:0 0 12px}.modeseg button{flex:1;background:transparent;color:var(--ink);font-weight:600;padding:8px 10px}
+.modeseg button[aria-pressed=true]{background:linear-gradient(90deg,var(--acc),var(--acc2));color:var(--on-acc)}
+.card.clone{border-color:color-mix(in srgb,var(--acc2) 50%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--acc2) 10%,var(--card)),var(--card))}
+.clhead{display:flex;justify-content:space-between;align-items:center;gap:8px}.clhead h3{margin:0}
+.clstatus{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:13px;background:var(--soft);border-radius:10px;padding:8px 10px;margin:8px 0}
+.clstatus.renew-soon,.clstatus.expired,.clstatus.trial-ended{background:color-mix(in srgb,var(--gold) 16%,var(--card));border:1px solid color-mix(in srgb,var(--gold) 45%,transparent)}
+.clgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 14px}
+.chip.static{cursor:default;font-size:12px;min-height:0;padding:3px 9px}
+.consent{border:1px solid var(--line2);border-radius:12px;padding:6px 12px;margin:10px 0}
+.clcheck{border-top:1px solid var(--line);margin-top:10px;padding-top:6px}
+.score{display:flex;align-items:center;gap:10px;margin-top:8px}.score .bar{flex:1;max-width:220px;height:8px;border-radius:4px;background:var(--line2);overflow:hidden}.score .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2))}

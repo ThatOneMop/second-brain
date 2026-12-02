@@ -2,7 +2,8 @@
 import { Store } from './db.js';
 import { Index } from './search.js';
 import { build as buildBrief, weeklyReview } from './briefing.js';
-import { verifyKey, isPro, canUse, noteRoom, PRO_FEATURES, FREE_NOTE_LIMIT } from './licence.js';
+import { verifyKey, isPro, canUse, noteRoom, PRO_FEATURES, FREE_NOTE_LIMIT, cloneStatus } from './licence.js';
+import { initClone } from './clone-ui.js';
 import { encryptBackup, decryptBackup, isEncrypted } from './vault.js';
 import { CONFIG } from './config.js';
 import { answer } from './brain.js';
@@ -12,25 +13,32 @@ import { HOWTO } from './howto.js';
 import { loadEmbedder } from './embed.js';
 import { todos, grouped, board, snapshot, changes, digest, toICS, BUCKETS, areaOf } from './cos.js';
 import { isoDay, daysBetween, parseDay } from './dates.js';
+import { route, run as runAssistant, dailyPlan } from './assistant.js';
+import { computeMail, initMail, shiftDoc, QUIET } from './mail-ui.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const PARA = ['Project', 'Area', 'Resource', 'Archive'];
-let store, index, brief, items = [], chatHist = [], emb = null, sem = { state: 'off', msg: '' }, prevSeen = null;
+let mode = 'assistant', cloneUI, store, index, brief, mailState = { byId: new Map(), info: new Map(), counts: { Action: 0 }, total: 0 }, mailUI, items = [], chatHist = [], emb = null, sem = { state: 'off', msg: '' }, prevSeen = null;
 const lib = { para: '', area: '', tag: '', q: '', shown: 60 };
 
 function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), ms); }
 
+const noteDocs = () => store.docs.filter(d => d.source !== 'Email');   // email threads live in 📬 Mail, not the Library or note counts
+const noteCount = () => store.docs.length - mailState.total;
 function rebuild() {
-  index = Index.build(store.docs, emb);
-  brief = buildBrief(store.docs, { areas: store.areas() });
+  mailState = computeMail(store.docs, store.settings, emb);
+  index = Index.build(store.docs.filter(d => d.source !== 'Email' || !QUIET.has(mailState.byId.get(d.id)?.category)), emb);   // spam and promos stay out of answers
+  brief = buildBrief(store.docs, { areas: store.areas(), mail: mailState.info });
   { const ar = store.areas(), byId = new Map(store.docs.map(d => [d.id, d])); for (const x of [...brief.decisions, ...brief.upcoming]) x.area = areaOf(x, ar, byId.get(x.id)); }
   items = todos(brief, store.docs, store.settings.taskState || {}, new Date(), store.areas());
   const has = store.docs.length > 0;
   $('#welcome').classList.toggle('hidden', has);
-  $('#suggest').classList.toggle('hidden', !has);
-  const areas = [...new Set(store.docs.map(d => d.area))].sort();
+  $('#suggest').classList.toggle('hidden', !has || mode === 'clone');
+  $('#modeSeg').classList.toggle('hidden', !has);
+  const areas = [...new Set(noteDocs().map(d => d.area))].sort();
+  const mb = $('#mailBadge'); mb.textContent = mailState.counts.Action || ''; mb.classList.toggle('hidden', !mailState.counts.Action); mb.setAttribute('aria-label', `${mailState.counts.Action} need you`);
   $('#askarea').innerHTML = '<option value="">All</option>' + areas.map(a => `<option>${esc(a)}</option>`).join('');
   $('#mArea').innerHTML = [...new Set([...Object.keys(store.areas()), 'Other', ...areas])].map(a => `<option>${esc(a)}</option>`).join('');
   renderSuggest();
@@ -46,7 +54,8 @@ async function startSmartSearch(force = false) {
   sem = { state: 'loading', msg: 'Downloading 7.6 MB…' }; renderSem();
   try {
     emb = await loadEmbedder();
-    await index.useEmbedder(emb);
+    rebuild(); await index.useEmbedder(emb);   // re-sorts email with the meaning model too
+    if ($('#mail').classList.contains('on')) mailUI.render();
     localStorage.setItem('sb-model-ok', '1');
     sem = { state: 'ready', msg: 'On' };
   } catch (e) { emb = null; sem = { state: 'error', msg: navigator.onLine ? 'Couldn\'t load — using keyword search' : 'Needs internet once — using keyword search' }; }
@@ -63,12 +72,14 @@ function applyPro() {
   $$('.radio.ai').forEach(r => { r.classList.toggle('locked', !on); r.querySelector('input').disabled = !on; });
   $('#backupEnc').disabled = false;
 }
-function upsell(feature) { return `<div class="upsell"><p><span class="lock">PRO</span> <b>${esc(PRO_FEATURES[feature] || 'This')}</b> is part of Second Brain Pro (${esc(CONFIG.proPrice)}, ${esc(CONFIG.proPriceNote)}).</p><button class="ghost" data-go="set">See Pro</button></div>`; }
+function upsell(feature) { return `<div class="upsell"><p><span class="lock">PRO</span> <b>${esc(PRO_FEATURES[feature] || 'This')}</b> is part of ${esc(CONFIG.company)} Pro (${esc(CONFIG.proPrice)}, ${esc(CONFIG.proPriceNote)}).</p><button class="ghost" data-go="set">See Pro</button></div>`; }
 document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { show(g.dataset.go); if (g.dataset.go === 'set') $('#procard').scrollIntoView({ block: 'start' }); } });
 async function activateKey(key, quiet = false) {
   const r = await verifyKey(key);
   if (!r.ok) { if (!quiet) $('#licMsg').textContent = '❌ ' + r.reason; return r; }
-  await store.saveSettings({ licence: { plan: r.plan, id: r.id, key: key.trim().replace(/\s+/g, ''), activated: new Date().toISOString() } });
+  const rec = { plan: r.plan, id: r.id, key: key.trim().replace(/\s+/g, ''), activated: new Date().toISOString(), ...(r.expires ? { expires: r.expires } : {}) };
+  if (r.plan === 'clone') { await store.saveSettings({ cloneLicence: rec }); rebuild(); renderSettings(); cloneUI.render(); toast(`🪞 My Clone unlocked until ${new Date(r.expires + 'T12:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })} — thank you!`, 4500); return r; }
+  await store.saveSettings({ licence: rec });
   rebuild(); renderSettings(); toast('⭐ Pro unlocked — thank you!');
   return r;
 }
@@ -94,19 +105,84 @@ async function ask(q) {
   const wait = addMsg('bot', '<span class="dots"><span></span><span></span><span></span></span>');
   let r;
   const settings = canUse(store.settings, 'ai') ? store.settings : { ...store.settings, backend: 'offline' };
-  try { r = await answer(q, { index, docs: store.docs, brief: askBrief(), settings, history: chatHist, filter: { area: $('#askarea').value || undefined }, areas: store.areas() }); }
+  const rt = mode === 'clone' ? { intent: 'clone' } : route(q);
+  if (rt.intent === 'clone') { try { r = await cloneUI.handle(q); r.backend = r.backend || 'clone'; } catch (e) { r = { answer: 'Something went wrong: ' + e.message, citations: [], backend: 'error' }; } }
+  else if (rt.intent !== 'ask') {
+    try { r = await runAssistant(rt, assistantCtx()); r.backend = 'assistant'; } catch (e) { r = { answer: 'Something went wrong: ' + e.message, citations: [], backend: 'error' }; }
+    if (r.kind === 'action') { rebuild(); if ($('#today').classList.contains('on')) renderToday(); }
+  } else try { r = await answer(q, { index, docs: store.docs, brief: askBrief(), settings, history: chatHist, filter: { area: $('#askarea').value || undefined }, areas: store.areas() }); }
   catch (e) { r = { answer: 'Something went wrong: ' + e.message, citations: [], backend: 'error' }; }
   let h = fmt(r.answer, r.citations || []);
   if (r.citations?.length) h += '<div class="sources"><b>Sources</b>' + r.citations.map(c => `<button class="src" data-id="${esc(c.id)}">[${c.n}] ${esc(c.title)} <span class="tag">${esc(c.source)}</span><span class="tag">${esc(c.area)}</span></button>`).join('') + '</div>';
   if (r.note) h += `<div class="note">⚠️ ${esc(r.note)}</div>`;
-  h += `<div class="meta">${r.backend === 'offline' ? '🔒 offline brain' + (index.semantic ? ' · 🧠 smart search' : '') : r.backend === 'openrouter' ? '✨ OpenRouter · ' + esc(store.settings.openrouterModel) : r.backend === 'ollama' ? '🦙 Ollama · ' + esc(store.settings.ollamaModel) : ''}</div>`;
+  if (r.copy) h += `<div class="row-btns tight"><button class="ghost small-btn" data-copytext="${esc(r.copy)}">📋 Copy</button></div>`;
+  if (r.undo) h += `<div class="row-btns tight"><button class="ghost small-btn" data-undo="${esc(JSON.stringify(r.undo))}">↩ Undo</button></div>`;
+  h += `<div class="meta">${r.backend === 'offline' ? '🔒 offline brain' + (index.semantic ? ' · 🧠 smart search' : '') : r.backend === 'openrouter' ? '✨ OpenRouter · ' + esc(store.settings.openrouterModel) : r.backend === 'ollama' ? '🦙 Ollama · ' + esc(store.settings.ollamaModel) : r.backend === 'assistant' ? '🤖 assistant · on this device' : r.backend === 'clone' ? '🪞 your clone · only from your own words · on this device' : ''}</div>`;
   wait.querySelector('.bubble').innerHTML = h;
   wait.scrollIntoView({ behavior: 'smooth', block: 'end' });
   chatHist.push({ role: 'user', content: q }, { role: 'assistant', content: r.answer });
 }
+// ---------- Assistant actions (only ever change things inside this app) ----------
+function assistantCtx() {
+  return { docs: store.docs, brief: askBrief(), today: new Date(), index, mail: mailState.byId, settings: store.settings, get items() { return items; },
+    addTodo, addNote, setDone,
+    answer: async q => { const settings = canUse(store.settings, 'ai') ? store.settings : { ...store.settings, backend: 'offline' }; return answer(q, { index, docs: store.docs, brief: askBrief(), settings, history: chatHist, areas: store.areas() }); } };
+}
+async function addTodo(text) {
+  const r = await store.addDocs([{ title: `My to-do · ${new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`, source: 'My to-dos', text: `- [ ] ${text}`, created: isoDay(new Date()) }], { limit: noteRoom(store.settings, noteCount()) });
+  if (r.overLimit) throw new Error(`the free version holds ${FREE_NOTE_LIMIT.toLocaleString()} notes`);
+  rebuild(); return r.docs[0]?.id || null;
+}
+async function addNote(text) {
+  const r = await store.addDocs([{ title: `Quick note · ${text.slice(0, 50)}`, source: 'Quick notes', text, created: isoDay(new Date()) }], { limit: noteRoom(store.settings, noteCount()) });
+  if (r.overLimit) throw new Error(`the free version holds ${FREE_NOTE_LIMIT.toLocaleString()} notes`);
+  rebuild(); return r.docs[0]?.id || null;
+}
+async function setDone(tid, done) {
+  const st = { ...(store.settings.taskState || {}) };
+  if (done) st[tid] = { ...(st[tid] || {}), done: true, doneAt: new Date().toISOString() }; else delete st[tid];
+  await store.saveSettings({ taskState: st }); items = todos(brief, store.docs, st, new Date(), store.areas());
+}
+async function undo(u) {
+  if (u.type === 'delete' && u.id) await store.deleteDoc(u.id);
+  if (u.type === 'undone' && u.tid) await setDone(u.tid, false);
+  rebuild(); if ($('#today').classList.contains('on')) renderToday();
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-undo]'); if (!b) return;
+  b.disabled = true; await undo(JSON.parse(b.dataset.undo)); b.textContent = 'Undone ✓';
+});
+document.addEventListener('click', async e => { const b = e.target.closest('[data-copytext]'); if (!b) return; try { await navigator.clipboard.writeText(b.dataset.copytext); toast('Copied — paste it where you want. Nothing was sent.'); } catch { toast('Could not copy — select the text and copy it'); } });
+function setMode(m) {
+  mode = m; $$('#modeSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+  $('#clonePanel').classList.toggle('hidden', m !== 'clone'); $('#suggest').classList.toggle('hidden', m === 'clone' || !store.docs.length);
+  $('#q').placeholder = m === 'clone' ? 'Ask my clone… · draft: tell Coach I can make it · check: …' : 'Ask, or tell me: plan my day · remind me to… · note: …';
+  if (m === 'clone') cloneUI.render();
+}
+$$('#modeSeg button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+function toastUndo(msg, fn) {
+  const t = $('#toast'); t.innerHTML = `${esc(msg)} <button class="ghost small-btn" id="toastUndo">↩ Undo</button>`; t.classList.remove('hidden');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), 7000);
+  $('#toastUndo').onclick = async () => { t.classList.add('hidden'); await fn(); };
+}
+// Quick capture: the ＋ button or the N key, from anywhere
+function openCapture() { if (!store) return; const d = $('#capture'); $('#capText').value = ''; d.showModal(); $('#capText').focus(); }
+$('#fab').onclick = openCapture;
+$('#capCancel').onclick = () => $('#capture').close();
+$('#capForm').onsubmit = async e => {
+  e.preventDefault(); const text = $('#capText').value.trim(); if (!text) return;
+  const kind = $('[name=capKind]:checked').value; $('#capture').close();
+  try {
+    const r = await runAssistant({ intent: kind, arg: text }, assistantCtx());
+    if ($('#today').classList.contains('on')) renderToday(); if ($('#lib').classList.contains('on')) renderLib();
+    toastUndo(kind === 'todo' ? '✅ Added to your to-dos' : '📝 Note saved', () => undo(r.undo));
+  } catch (err) { toast('Could not save: ' + err.message, 4000); }
+};
+document.addEventListener('keydown', e => { if ((e.key === 'n' || e.key === 'N') && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '') && !document.activeElement?.isContentEditable && $('#modal').classList.contains('hidden') && !$('#capture').open) { e.preventDefault(); openCapture(); } });
+
 function renderSuggest() {
-  const areas = Object.entries(store.docs.reduce((a, d) => (a[d.area] = (a[d.area] || 0) + 1, a), {})).sort((a, b) => b[1] - a[1]).map(([a]) => a).filter(a => a !== 'Other');
-  const ex = ['What should I do next?', 'What did I decide recently?', ...(areas[0] ? [`Summary of ${areas[0]}`] : []), ...(areas[1] ? [`What's the status of my ${areas[1].toLowerCase()} stuff?`] : []), 'What is coming up?'];
+  const areas = Object.entries(noteDocs().reduce((a, d) => (a[d.area] = (a[d.area] || 0) + 1, a), {})).sort((a, b) => b[1] - a[1]).map(([a]) => a).filter(a => a !== 'Other');
+  const ex = ['Plan my day', ...(mailState.total ? ['Which emails need a reply?'] : []), 'Summarise this week', 'What did I decide recently?', ...(areas[0] ? [`Summary of ${areas[0]}`] : []), ...(areas[1] ? [`What's the status of my ${areas[1].toLowerCase()} stuff?`] : []), 'What is coming up?'];
   $('#suggest').innerHTML = ex.map(q => `<button class="chip">${esc(q)}</button>`).join('');
   $$('#suggest .chip').forEach(c => c.onclick = () => ask(c.textContent));
 }
@@ -118,7 +194,8 @@ document.addEventListener('click', e => { const c = e.target.closest('[data-id]'
 function show(tab) {
   $$('#tabs button').forEach(b => { b.classList.toggle('on', b.dataset.tab === tab); if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   $$('.tab').forEach(t => t.classList.toggle('on', t.id === tab));
-  ({ today: renderToday, board: renderBoard, lib: renderLib, imp: renderImport, set: renderSettings })[tab]?.();
+  document.body.dataset.tab = tab;
+  ({ today: renderToday, mail: () => mailUI.render(), board: renderBoard, lib: renderLib, imp: renderImport, set: renderSettings })[tab]?.();
   if (tab !== 'ask') window.scrollTo(0, 0);
   window.history.replaceState(null, '', tab === 'ask' ? location.pathname : '#' + tab);
 }
@@ -130,7 +207,8 @@ function renderToday() {
   const hr = new Date().getHours();
   const name = store.settings.ownerName ? ', ' + store.settings.ownerName : '';
   $('#hello').textContent = `${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}${name} · ${new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}`;
-  const counts = store.docs.reduce((a, d) => (a[d.area] = (a[d.area] || 0) + 1, a), {});
+  renderPlan();
+  const counts = noteDocs().reduce((a, d) => (a[d.area] = (a[d.area] || 0) + 1, a), {});
   const tcount = openItems().reduce((a, t) => (a[t.area] = (a[t.area] || 0) + 1, a), {});
   $('#glance').innerHTML = Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([a, n]) => `<button class="gcard" data-area="${esc(a)}"><b>${esc(a)}</b><small>${n} note${n === 1 ? '' : 's'}${tcount[a] ? ` · ${tcount[a]} task${tcount[a] === 1 ? '' : 's'}` : ''}</small></button>`).join('');
   $$('#glance .gcard').forEach(g => g.onclick = () => { show('ask'); ask(`Summary of ${g.dataset.area}`); });
@@ -139,6 +217,15 @@ function renderToday() {
   $('#upcoming').innerHTML = brief.upcoming.map(t => li(t.text, t, `<span class="when">${t.date <= soon ? '🔥 ' : ''}${new Date(t.date + 'T00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: t.date.slice(0, 4) === String(new Date().getFullYear()) ? undefined : 'numeric' })}</span>`)).join('') || '<li class="muted">Nothing dated in the next 6 months.</li>';
   $('#decisions').innerHTML = brief.decisions.map(t => li(t.text, t)).join('') || '<li class="muted">Lines starting with <code>Decision:</code> or <code>Rule:</code> show up here.</li>';
   renderWeekly();
+}
+function renderPlan() {
+  const el = $('#planCard'); el.classList.toggle('hidden', !store.docs.length); if (!store.docs.length) return;
+  const p = dailyPlan(assistantCtx()), blocks = p.answer.split('\n\n'), top = blocks.find(b => b.startsWith('**Top 3**')) || '';
+  const n = mailState.counts.Action || 0;
+  el.innerHTML = `<h3 id="planH">🗓️ Your plan for today</h3><div class="plantop">${fmt(top.replace(/^\*\*Top 3\*\*\n/, ''), p.citations)}</div>
+    <div class="row-btns tight">${n ? `<button class="ghost small-btn" id="planMail">📬 ${n} email${n === 1 ? '' : 's'} need${n === 1 ? 's' : ''} you</button>` : ''}<button class="ghost small-btn" id="planFull">💬 Full plan</button></div>`;
+  $('#planFull').onclick = () => { show('ask'); ask('Plan my day'); };
+  if (n) $('#planMail').onclick = () => { mailUI.view.cat = 'Action'; show('mail'); };
 }
 // ---------- To-dos ----------
 const OPEN_GROUPS = new Set(['overdue', 'today', 'week']);
@@ -165,8 +252,8 @@ document.addEventListener('change', async e => {
 });
 $('#todoForm').onsubmit = async e => {
   e.preventDefault(); const t = $('#todoText').value.trim(); if (!t) return;
-  await store.addDocs([{ title: `My to-do · ${new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`, source: 'My to-dos', text: `- [ ] ${t}`, created: isoDay(new Date()) }], { limit: noteRoom(store.settings, store.docs.length) });
-  $('#todoText').value = ''; rebuild(); renderToday(); toast('Added to your to-dos');
+  try { await addTodo(t); } catch (err) { toast(err.message, 4000); return; }
+  $('#todoText').value = ''; renderToday(); toast('Added to your to-dos');
 };
 $('#icsBtn').onclick = () => {
   if (!canUse(store.settings, 'calendar')) { toast('Calendar export is part of Pro ⭐', 3500); return; }
@@ -191,7 +278,7 @@ $('#remindBtn').onclick = async () => {
 
 // ---------- What changed since last time ----------
 function renderChanges() {
-  const el = $('#changes'); const c = prevSeen && prevSeen.docs?.length ? changes(prevSeen, store.docs, items, brief) : null;
+  const el = $('#changes'); const c = prevSeen && prevSeen.docs?.length ? changes(prevSeen, noteDocs(), items, brief) : null;
   const any = c && (c.newDocs.length || c.newTasks.length || c.nowOverdue.length || c.decisions.length || c.finished.length);
   el.classList.toggle('hidden', !any); if (!any) return;
   const when = new Date(c.since), days = daysBetween(when, new Date());
@@ -208,13 +295,13 @@ function renderChanges() {
 const ORDER = { overdue: 0, today: 1, week: 2, later: 3, nodate: 4 };
 const openItems = () => items.filter(t => !t.done && t.bucket !== 'old').sort((a, b) => ORDER[a.bucket] - ORDER[b.bucket] || (a.due || '9').localeCompare(b.due || '9'));
 const askBrief = () => ({ ...brief, tasks: openItems() });
-const saveSeen = () => { if (store && store.docs.length) store.setKV('lastSeen', snapshot(store.docs, items, brief)).catch(() => {}); };
+const saveSeen = () => { if (store && store.docs.length) store.setKV('lastSeen', snapshot(noteDocs(), items, brief)).catch(() => {}); };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveSeen(); });
 window.addEventListener('pagehide', saveSeen);
 
 // ---------- Status board ----------
 function renderBoard() {
-  const rows = board(store.docs, brief, items, store.areas());
+  const rows = board(noteDocs(), brief, items, store.areas());
   const n = s => rows.filter(r => r.status === s).length;
   $('#boardSum').textContent = rows.length ? `${rows.length} areas · ${n('attention')} need attention · ${n('active')} active · ${n('quiet')} quiet` : '';
   const badge = { attention: '🟠 Needs attention', active: '🟢 Active', quiet: '⚪ Quiet' };
@@ -233,8 +320,8 @@ document.addEventListener('click', e => {
 
 function renderWeekly() {
   const el = $('#weekly');
-  if (!canUse(store.settings, 'weekly')) { const w = weeklyReview(store.docs, brief), g = grouped(items); el.innerHTML = `<h3>🗓️ Weekly digest</h3><p class="muted">This week: ${w.newNotes} new notes · ${g.overdue.length} overdue · ${g.today.length + g.week.length} due in 7 days.</p>` + upsell('weekly'); return; }
-  const w = weeklyReview(store.docs, brief);
+  if (!canUse(store.settings, 'weekly')) { const w = weeklyReview(noteDocs(), brief), g = grouped(items); el.innerHTML = `<h3>🗓️ Weekly digest</h3><p class="muted">This week: ${w.newNotes} new notes · ${g.overdue.length} overdue · ${g.today.length + g.week.length} due in 7 days.</p>` + upsell('weekly'); return; }
+  const w = weeklyReview(noteDocs(), brief);
   const day = s => new Date(s + 'T00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
   el.innerHTML = `<h3>🗓️ Weekly review</h3><div class="grid3">
     <div><div class="stat">${w.newNotes}</div><div class="muted small">new notes this week${w.byArea.length ? ': ' + w.byArea.slice(0, 4).map(([a, n]) => `${esc(a)} ${n}`).join(', ') : ''}</div></div>
@@ -243,7 +330,7 @@ function renderWeekly() {
   </div>${w.decisions.length ? `<b>New decisions this week</b><ul class="list">${w.decisions.map(x => li(x.text, x)).join('')}</ul>` : ''}
   <div class="row-btns"><button id="dgCopy" class="ghost small-btn">📋 Copy digest</button><button id="dgDown" class="ghost small-btn">⬇ Download (.md)</button><button id="dgPrint" class="ghost small-btn">🖨️ Print</button></div>`;
   el.querySelector('h3').textContent = '🗓️ Weekly review & digest';
-  const md = () => digest({ docs: store.docs, brief, items, boardRows: board(store.docs, brief, items, store.areas()), review: weeklyReview(store.docs, brief), name: store.settings.ownerName });
+  const md = () => digest({ docs: noteDocs(), brief, items, boardRows: board(noteDocs(), brief, items, store.areas()), review: weeklyReview(noteDocs(), brief), name: store.settings.ownerName });
   $('#dgCopy').onclick = async () => { try { await navigator.clipboard.writeText(md()); toast('Digest copied — paste it anywhere'); } catch { download(`weekly-digest-${stamp()}.md`, md(), 'text/markdown'); } };
   $('#dgDown').onclick = () => download(`weekly-digest-${stamp()}.md`, md(), 'text/markdown');
   $('#dgPrint').onclick = () => { const p = $('#printArea'); p.innerHTML = fmt(md().replace(/^#+ /gm, '**').replace(/^(\*\*.*)$/gm, '$1**').replace(/\*\*\*\*/g, '**').replace(/~~/g, ''), []); document.body.classList.add('printing'); window.print(); document.body.classList.remove('printing'); };
@@ -251,8 +338,8 @@ function renderWeekly() {
 
 // ---------- Library ----------
 function renderLib() {
-  const all = store.docs;
-  $('#ndocs').textContent = `${all.length} notes`;
+  const all = noteDocs();
+  $('#ndocs').textContent = `${all.length} notes${mailState.total ? ` · ${mailState.total} email threads are in 📬 Mail` : ''}`;
   const pc = PARA.reduce((a, p) => (a[p] = all.filter(d => d.para === p).length, a), {});
   $('#para').innerHTML = [['', `All ${all.length}`], ...PARA.map(p => [p, `${p === 'Archive' ? 'Archive' : p + 's'} ${pc[p]}`])].map(([p, l]) => `<button data-p="${p}" class="${lib.para === p ? 'on' : ''}">${l}</button>`).join('');
   $$('#para button').forEach(b => b.onclick = () => { lib.para = b.dataset.p; lib.shown = 60; renderLib(); });
@@ -266,7 +353,7 @@ function renderLib() {
   let q = lib.q.trim(), tagQ = (q.match(/#([\w-]+)/) || [])[1]; q = q.replace(/#[\w-]+/, '').trim();
   const filter = { para: lib.para || undefined, area: lib.area || undefined, tag: lib.tag || tagQ || undefined };
   let list;
-  if (q) list = index.search(q, 100, filter).map(h => ({ ...store.docs.find(d => d.id === h.id), _snip: h.body }));
+  if (q) list = index.search(q, 100, filter).map(h => ({ ...store.docs.find(d => d.id === h.id), _snip: h.body })).filter(d => d.source !== 'Email');
   else list = all.filter(d => (!filter.para || d.para === filter.para) && (!filter.area || d.area === filter.area) && (!filter.tag || (d.tags || []).includes(filter.tag)))
     .sort((a, b) => (b.pinned - a.pinned) || (b.created || b.added || '').localeCompare(a.created || a.added || ''));
   $('#doclist').innerHTML = list.slice(0, lib.shown).map(d => `<button class="doc" data-id="${esc(d.id)}">${d.pinned ? '<span class="pin">📌</span>' : ''}<b>${esc(d.title)}</b><span class="tag ${esc(d.para)}">${esc(d.para)}</span><span class="tag">${esc(d.area)}</span><span class="tag">${esc(d.source)}</span>${(d.tags || []).map(t => `<span class="tag">#${esc(t)}</span>`).join('')}<p>${esc((d._snip || d.text || '').slice(0, 240))}</p></button>`).join('') || '<p class="muted">Nothing here yet.</p>';
@@ -278,7 +365,9 @@ $('#more').onclick = () => { lib.shown += 60; renderLib(); };
 // ---------- Doc modal ----------
 let cur = null;
 function openDoc(id) {
-  const d = store.docs.find(x => x.id === id); if (!d) return; cur = d;
+  const d = store.docs.find(x => x.id === id); if (!d) return;
+  if (d.source === 'Email') { mailUI.view.cat = ''; show('mail'); mailUI.open(id); return; }
+  cur = d;
   $('#mTitle').textContent = d.title;
   $('#mMeta').textContent = [d.source, d.created, d.path].filter(Boolean).join(' · ');
   $('#mArea').value = d.area; $('#mPara').value = d.para; $('#mTags').value = (d.tags || []).join(', ');
@@ -317,7 +406,8 @@ function renderImport() {
 }
 // Reads files in a background worker (falls back to this page) and adds notes as they arrive.
 function runImport(files, onProgress, onDocs) {
-  const inPage = () => importFiles(files, onProgress, { onDocs });
+  const mail = { sinceMonths: store.settings.mailMonths ?? 12, me: store.settings.mailMe || [] };
+  const inPage = () => importFiles(files, onProgress, { onDocs, mail });
   let w; try { w = new Worker('js/import-worker.js', { type: 'module' }); } catch { return inPage(); }
   return new Promise((resolve, reject) => {
     let started = false;
@@ -329,7 +419,7 @@ function runImport(files, onProgress, onDocs) {
       else if (m.type === 'error') { w.terminate(); reject(new Error(m.message)); }
     };
     w.onerror = (e) => { w.terminate(); if (!started) { e.preventDefault?.(); inPage().then(resolve, reject); } else reject(new Error(e.message || 'Import stopped')); };
-    w.postMessage({ files });
+    w.postMessage({ files, mail });
   });
 }
 async function doImport(fileList) {
@@ -342,7 +432,7 @@ async function doImport(fileList) {
   const tot = { added: 0, updated: 0, duplicates: 0, overLimit: 0, bySrc: {} };
   let chain = Promise.resolve();
   const onDocs = (docs) => { chain = chain.then(async () => {
-    const r = await store.addDocs(docs, { limit: noteRoom(store.settings, store.docs.length) });
+    const r = await store.addDocs(docs, { limit: noteRoom(store.settings, noteCount()) });
     tot.added += r.added; tot.updated += r.updated || 0; tot.duplicates += r.duplicates; tot.overLimit += r.overLimit;
     for (const d of [...r.docs, ...(r.changed || [])]) tot.bySrc[d.source] = (tot.bySrc[d.source] || 0) + 1;
   }); };
@@ -353,15 +443,17 @@ async function doImport(fileList) {
     bar.value = 100; setTimeout(() => bar.classList.add('hidden'), 800);
     rebuild(); if (emb) await index.useEmbedder(emb);
     const secs = ((performance.now() - t0) / 1000).toFixed(1);
-    $('#progress').innerHTML = `<b>✅ Added ${tot.added} notes</b>${tot.updated ? ` · ${tot.updated} updated from a newer export` : ''}${tot.duplicates ? ` · ${tot.duplicates} already there` : ''} · total ${store.docs.length} <span class="muted small">(${secs}s)</span>`;
+    const em = tot.bySrc.Email || 0;
+    $('#progress').innerHTML = `<b>✅ Added ${tot.added - em} notes${em ? ` and ${em} email threads` : ''}</b>${tot.updated ? ` · ${tot.updated} updated from a newer export` : ''}${tot.duplicates ? ` · ${tot.duplicates} already there` : ''} · total ${store.docs.length} <span class="muted small">(${secs}s)</span>`;
     if (tot.overLimit) { $('#limitNote').innerHTML = `<div class="card pro">${upsell('unlimited')}<p class="muted small">The free version holds ${FREE_NOTE_LIMIT.toLocaleString()} notes; ${tot.overLimit} weren't added. Nothing is lost — import the same files again after unlocking Pro.</p></div>`; $('#limitNote').classList.remove('hidden'); }
-    const skipped = report.filter(x => x.skipped), problems = skipped.filter(x => !/secret|account details|not chats|printable copy|export extra|not supported/.test(x.skipped));
+    const skipped = report.filter(x => x.skipped), problems = skipped.filter(x => !/secret|account details|not chats|printable copy|export extra|not supported|left out \(change it|older threads left out/.test(x.skipped));
     const quiet = skipped.filter(x => !problems.includes(x));
     $('#report').innerHTML = Object.entries(tot.bySrc).map(([s, n]) => `<li>📄 ${esc(s)}: ${n}</li>`).join('') +
       problems.map(p => `<li class="problem" role="alert">⚠️ <b>${esc(p.name.split(/[\\/!]/).filter(Boolean).pop())}</b>: ${esc(p.skipped)}</li>`).join('') +
       (quiet.length ? `<li class="muted"><details><summary>Left out ${quiet.length} file${quiet.length === 1 ? '' : 's'} on purpose</summary><ul>${quiet.slice(0, 40).map(s => `<li>${esc(s.name.split('/').pop())} — ${esc(s.skipped)}</li>`).join('')}</ul></details></li>` : '');
     if (!tot.added && !tot.updated && !tot.duplicates && !problems.length) $('#report').innerHTML += '<li class="problem">⚠️ No notes found. Check you picked the export file (usually a .zip) — the guides below show where each app puts it.</li>';
-    toast(`Added ${tot.added} notes`); startSmartSearch();
+    if (em) $('#report').innerHTML = `<li>📬 <b>${em} email threads</b> sorted on this device <button class="small-btn" data-go="mail">Open Mail →</button></li>` + $('#report').innerHTML;
+    toast(em ? `Added ${em} email threads${tot.added - em ? ` and ${tot.added - em} notes` : ''}` : `Added ${tot.added} notes`); startSmartSearch();
   } catch (e) { await chain.catch(() => {}); bar.classList.add('hidden'); rebuild(); $('#progress').textContent = '❌ ' + e.message + (tot.added ? ` (${tot.added} notes were added before it stopped)` : ''); }
 }
 $('#files').onchange = e => { doImport([...e.target.files]); e.target.value = ''; };
@@ -387,12 +479,19 @@ $('#obNext2').onclick = async () => { const picked = $$('#obApps button[aria-pre
 $('#loadDemo2').onclick = () => $('#loadDemo').click();
 $('#loadDemo').onclick = async () => {
   const b = await (await fetch('examples/example-backup.json')).json();
-  const shift = daysBetween(parseDay(b.exported.slice(0, 10)), new Date());   // keep the example dates fresh: same ages as when they were written
-  const move = v => { const d = parseDay(v); return d ? isoDay(new Date(d.getFullYear(), d.getMonth(), d.getDate() + shift)) : v; };
-  b.docs = b.docs.map(d => ({ ...d, created: move(d.created) }));
+  const shift = demoShift(b);
+  b.docs = b.docs.map(d => shiftDoc(d, shift));
   const r = await store.restore(b); rebuild(); toast(`Loaded ${r.added} example notes`); startSmartSearch();
   ask('What should I do next?');
 };
+
+// keep the example dates fresh (whole weeks, so "by Friday" in an example email is still a Friday)
+const demoShift = b => Math.round(daysBetween(parseDay(b.exported.slice(0, 10)), new Date()) / 7) * 7;
+async function loadExampleMail() {
+  const b = await (await fetch('examples/example-backup.json')).json(), shift = demoShift(b);
+  const r = await store.addDocs(b.docs.filter(d => d.source === 'Email').map(d => ({ ...shiftDoc(d, shift), _restored: true })));
+  rebuild(); mailUI.render(); toast(`Loaded ${r.added} example email threads`);
+}
 
 // ---------- Settings ----------
 function areasText() { return Object.entries(store.settings.customAreas || {}).map(([a, w]) => `${a}: ${w.join(', ')}`).join('\n'); }
@@ -410,7 +509,8 @@ function renderSettings() {
   $('#theme').value = localStorage.getItem('sb-theme') || 'auto';
   const acc = document.documentElement.dataset.accent || '';
   $$('.swatch').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.accent === acc)));
-  navigator.storage?.estimate?.().then(e => { $('#storage').textContent = `Using ${(e.usage / 1e6).toFixed(1)} MB on this device · ${store.docs.length} notes`; });
+  navigator.storage?.estimate?.().then(e => { $('#storage').textContent = `Using ${(e.usage / 1e6).toFixed(1)} MB on this device · ${noteCount()} notes${mailState.total ? ` · ${mailState.total} email threads` : ''}`; });
+  mailUI.renderSettings();
 }
 function renderPro() {
   const on = pro(), s = store.settings;
@@ -420,6 +520,10 @@ function renderPro() {
   const buy = $('#buyBtn');
   if (CONFIG.checkoutUrl) { buy.href = CONFIG.checkoutUrl; buy.textContent = `Get Pro — ${CONFIG.proPrice}`; $('#buyNote').textContent = CONFIG.proPriceNote + ' · your key arrives by email'; }
   else { buy.href = CONFIG.waitlistUrl || CONFIG.repoUrl; buy.textContent = 'Pro is coming soon — get notified'; $('#buyNote').textContent = `Planned price ${CONFIG.proPrice} (${CONFIG.proPriceNote}). Nothing to pay yet.${CONFIG.waitlistUrl ? '' : ' On GitHub, tap Watch → Custom → Releases to hear when it launches.'}`; }
+  const cs = cloneStatus(s);
+  $('#cloneLicStatus').textContent = { none: 'Not started', trial: `Free preview · ${cs.daysLeft} days left`, 'trial-ended': 'Preview ended', active: 'Active', 'renew-soon': `Renew in ${cs.daysLeft} days`, expired: 'Ended' }[cs.state];
+  $('#clonePriceTxt').textContent = `${CONFIG.clonePrice} ${CONFIG.clonePriceNote}`;
+  $('#cloneLicInfo').textContent = s.cloneLicence ? `Key ${s.cloneLicence.id} · ${cs.state === 'expired' ? 'ended' : 'renews'} ${new Date(s.cloneLicence.expires + 'T12:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}. Renewing gives you a new key for the next year.` : (CONFIG.cloneCheckoutUrl ? '' : 'Buying My Clone is coming soon — nothing to pay yet.');
   if (on) $('#proKeyInfo').textContent = `Key ${s.licence.id}${s.licence.activated ? ' · unlocked ' + new Date(s.licence.activated).toLocaleDateString() : ''}. Your key also comes back when you restore a backup.`;
 }
 $('#activate').onclick = async () => { const k = $('#licenceKey').value; if (!k.trim()) { $('#licMsg').textContent = 'Paste your key first.'; return; } $('#licMsg').textContent = 'Checking…'; const r = await activateKey(k); if (r.ok) { $('#licenceKey').value = ''; $('#licMsg').textContent = ''; } };
@@ -464,6 +568,7 @@ $('#restoreFile').onchange = async e => {
     let b = JSON.parse(await f.text());
     if (isEncrypted(b)) { if (!$('#backupPass').value) throw new Error('This backup is encrypted. Type its password in "Backup password", then restore again.'); b = await decryptBackup(b, $('#backupPass').value); }
     const r = await store.restore(b); if (store.settings.licence) { const v = await verifyKey(store.settings.licence.key); if (!v.ok) await store.saveSettings({ licence: null }); }
+    if (store.settings.cloneLicence) { const v = await verifyKey(store.settings.cloneLicence.key); if (!v.ok && !/expired/.test(v.reason)) await store.saveSettings({ cloneLicence: null }); }
     rebuild(); renderSettings(); toast(`Restored ${r.added} notes (${r.duplicates} already here)`); }
   catch (err) { toast('Restore failed: ' + err.message, 5000); }
   e.target.value = '';
@@ -497,24 +602,32 @@ $('#reloadBtn').onclick = () => location.reload();
 // ---------- Start ----------
 (async () => {
   store = await Store.open();
+  cloneUI = initClone({ $, esc, toast, download, setMode, get store() { return store; }, aiReady: () => canUse(store.settings, 'ai') && store.settings.backend !== 'offline' });
+  await cloneUI.load();
+  mailUI = initMail({ get clone() { return cloneUI; }, $, $$, esc, toast, toastUndo, show, rebuild: () => rebuild(), doImport, loadExampleMail, get store() { return store; }, mail: () => mailState,
+    canUse: f => canUse(store.settings, f), aiReady: () => canUse(store.settings, 'ai') && store.settings.backend !== 'offline' });
   navigator.storage?.persist?.();
   if (store.settings.licence) { const v = await verifyKey(store.settings.licence.key); if (!v.ok) await store.saveSettings({ licence: null }); }
+  if (store.settings.cloneLicence) { const v = await verifyKey(store.settings.cloneLicence.key); if (!v.ok && !/expired/.test(v.reason)) await store.saveSettings({ cloneLicence: null }); }
   rebuild();
+  { const cs = cloneStatus(store.settings); if (['renew-soon', 'expired'].includes(cs.state) && localStorage.getItem('sb-clone-reminded') !== isoDay(new Date())) { localStorage.setItem('sb-clone-reminded', isoDay(new Date())); setTimeout(() => toast(cs.state === 'expired' ? '🪞 My Clone has ended — renew it to keep using it (your profile is kept)' : `🪞 My Clone renews in ${cs.daysLeft} day${cs.daysLeft === 1 ? '' : 's'} — renew to keep it going`, 6000), 1200); } }
   prevSeen = await store.getKV('lastSeen').catch(() => null);
   if (!prevSeen && store.docs.length) saveSeen();
   if (store.docs.length) startSmartSearch();
   if (store.settings.remindOn && 'Notification' in window && Notification.permission === 'granted' && localStorage.getItem('sb-reminded') !== isoDay(new Date())) setTimeout(() => notifyDue(), 1500);
   if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) fetch('./', { method: 'HEAD', cache: 'no-store' }).then(r => r.headers.get('X-Second-Brain-Desktop') || '').then(v => {
     if (!v) return; const t = 'second-brain ' + v;
-    $('#deskCard').hidden = false; $('#deskVer').textContent = 'v' + t.split(' ')[1];
-    $('#deskQuit').onclick = async () => { if (!confirm('Quit Second Brain? Your notes are saved.')) return; await fetch('/__sb_quit', { method: 'POST', headers: { 'X-Second-Brain': 'quit' } }).catch(() => {}); document.body.innerHTML = '<p style="padding:2rem;font:1.1rem system-ui">Second Brain has quit. You can close this window. 👋</p>'; };
+    $('#deskCard').hidden = false; $('#imapBox').hidden = false; $('#deskVer').textContent = 'v' + t.split(' ')[1];
+    $('#deskQuit').onclick = async () => { if (!confirm(`Quit ${CONFIG.company}? Your notes are saved.`)) return; await fetch('/__sb_quit', { method: 'POST', headers: { 'X-Second-Brain': 'quit' } }).catch(() => {}); document.body.innerHTML = '<p style="padding:2rem;font:1.1rem system-ui">Second Brain has quit. You can close this window. 👋</p>'; };
   }).catch(() => {});
   const lk = location.hash.match(/licence=([^&]+)/);
   if (lk) { history.replaceState(null, '', location.pathname); const r = await activateKey(decodeURIComponent(lk[1]), true); if (!r.ok) toast('That Pro link did not work: ' + r.reason, 6000); }
-  if (store.docs.length) addMsg('bot', `Hey${store.settings.ownerName ? ' ' + esc(store.settings.ownerName) : ''} 👋 I'm your Chief of Staff. I know <b>${store.docs.length}</b> notes. Ask me anything — I'll show where each answer came from.`);
+  if (store.docs.length) addMsg('bot', `Hey${store.settings.ownerName ? ' ' + esc(store.settings.ownerName) : ''} 👋 I'm your Chief of Staff. I know <b>${noteCount()}</b> notes${mailState.total ? ` and <b>${mailState.total}</b> email threads` : ''}. Ask me anything — I'll show where each answer came from. Or tell me to do things: <i>plan my day</i>, <i>remind me to…</i>, <i>note: …</i> (say <i>help</i> for more).`);
   const P = new URLSearchParams(location.search);
   const tab = P.get('tab') || location.hash.slice(1);
-  if (['today', 'board', 'lib', 'imp', 'set'].includes(tab)) show(tab);
+  if (['today', 'mail', 'board', 'lib', 'imp', 'set'].includes(tab)) show(tab);
   if (P.get('q')) ask(P.get('q'));
-  window.__sb = { store, ready: true, ask, show, get index() { return index; }, get sem() { return sem; }, get items() { return items; }, saveSeen };
+  for (const el of document.querySelectorAll('[data-brand]')) el.textContent = CONFIG.company;   // brand comes from config.js only
+if (CONFIG.company !== 'Second Brain') document.title = document.title.replace('Second Brain', CONFIG.company);
+window.__sb = { store, ready: true, ask, show, setMode, get clone() { return cloneUI; }, get mail() { return mailState; }, mailUI, get index() { return index; }, get sem() { return sem; }, get items() { return items; }, saveSeen };
 })();

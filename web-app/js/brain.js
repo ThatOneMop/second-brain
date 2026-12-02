@@ -88,7 +88,7 @@ export function whoIs(entity, index, areas) {
   const ent = entity.trim().replace(/[?.!]+$/, '');
   const et = terms(ent);
   if (!et.length || et.length > 5) return null;
-  const hits = index.search(ent, 25);
+  const hits = index.search(ent, 25, { keywordsOnly: true });   // a name is a keyword job: meaning-search can push the defining line out
   const low = ent.toLowerCase();
   const esc = low.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const def = new RegExp(`^(?:the |my )?${esc}(?:'s)?\\s*(?:\\(([^)]*)\\))?\\s*(?:is|are|was|=|—|–|-|handles|helps|does|runs)\\s`, 'i');
@@ -198,7 +198,11 @@ export function systemPrompt(s) {
 
 export async function callLLM(question, hits, s, history = [], fetchFn = fetch) {
   const ctx = hits.map((h, i) => `[${i + 1}] ${h.title} (${h.source}, ${h.area}):\n${h.body}`).join('\n\n');
-  const messages = [{ role: 'system', content: systemPrompt(s) }, ...history.slice(-6), { role: 'user', content: `Notes:\n${ctx}\n\nQuestion: ${question}` }];
+  return chatLLM([{ role: 'system', content: systemPrompt(s) }, ...history.slice(-6), { role: 'user', content: `Notes:\n${ctx}\n\nQuestion: ${question}` }], s, fetchFn);
+}
+
+// one chat call to the user's own AI (Ollama on their computer, or OpenRouter with their key)
+export async function chatLLM(messages, s, fetchFn = fetch) {
   if (s.backend === 'ollama') {
     const r = await fetchFn((s.ollamaUrl || 'http://127.0.0.1:11434').replace(/\/$/, '') + '/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: s.ollamaModel || 'llama3.2', messages, stream: false }) });
     if (!r.ok) throw new Error('Ollama HTTP ' + r.status);

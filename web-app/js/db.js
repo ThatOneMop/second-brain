@@ -56,7 +56,7 @@ export class Store {
   async addDocs(newDocs, { limit = Infinity } = {}) {
     const have = new Set(this.docs.map(d => d.hash));
     const areas = this.areas(), now = new Date().toISOString();
-    const add = [], updated = []; let overLimit = 0;
+    const add = [], updated = []; let overLimit = 0, notes = 0;
     const byExt = new Map(this.docs.filter(d => d.extId).map(d => [d.extId, d]));
     for (const d of newDocs) {
       const h = d.hash || hash((d.source || '') + '\0' + (d.title || '') + '\0' + (d.text || ''));
@@ -64,13 +64,18 @@ export class Store {
       const old = d.extId && !d._restored ? byExt.get(d.extId) : null;
       if (old) {   // the same chat from a newer export: update it in place (keeps your area, tags and pin)
         if ((d.text || '').length < (old.text || '').length * 0.5) continue;   // looks like an older/partial copy
-        have.add(h); Object.assign(old, { hash: h, title: d.title || old.title, text: d.text || '', updated: d.updated || '', created: old.created || d.created || '' });
+        have.add(h); Object.assign(old, { hash: h, title: d.title || old.title, text: d.text || '', updated: d.updated || '', created: d.mail ? d.created || old.created : old.created || d.created || '' });
+        if (d.mail) {   // newer copy of an email thread: keep how you sorted it; a new message clears "handled"
+          const { userCat, ai } = old.mail || {}, grew = (d.mail.count || 0) > (old.mail?.count || 0);
+          old.mail = { ...d.mail, ...(userCat ? { userCat } : {}), ...(ai && !grew ? { ai } : {}), ...(old.mail?.actionDone && !grew ? { actionDone: old.mail.actionDone } : {}) };
+        }
         updated.push(old); continue;
       }
-      if (add.length >= limit) { overLimit++; continue; }
+      if (d.source !== 'Email' && notes >= limit) { overLimit++; continue; }   // email threads don't count toward the free limit
+      if (d.source !== 'Email') notes++;
       have.add(h);
       const doc = { id: d.id && d._restored ? d.id : h, hash: h, title: d.title || 'Untitled', source: d.source || 'Notes', path: d.path || '', created: d.created || '', added: d.added || now, text: d.text || '',
-        ...(d.extId ? { extId: d.extId } : {}), ...(d.updated ? { updated: d.updated } : {}),
+        ...(d.extId ? { extId: d.extId } : {}), ...(d.updated ? { updated: d.updated } : {}), ...(d.mail ? { mail: d.mail } : {}),
         area: d.area || classify(d.text, (d.title || '') + ' ' + (d.path || ''), areas), tags: d.tags || [], para: d.para || null, pinned: !!d.pinned };
       if (!doc.para) doc.para = guessPara(doc);
       if (doc.extId) byExt.set(doc.extId, doc);
@@ -85,7 +90,7 @@ export class Store {
   async getKV(k) { return this.b.get(k); }
   async setKV(k, v) { return this.b.set(k, v); }
   async saveSettings(patch) { Object.assign(this.settings, patch); await this.b.set('settings', this.settings); return this.settings; }
-  async wipe() { const licence = this.settings.licence; await this.b.clear(); this.docs = []; this.settings = { ...DEFAULT_SETTINGS }; if (licence) await this.saveSettings({ licence }); }   // keeps your Pro key
+  async wipe() { const { licence, cloneLicence, cloneTrial } = this.settings; await this.b.clear(); this.docs = []; this.settings = { ...DEFAULT_SETTINGS }; const keep = Object.fromEntries(Object.entries({ licence, cloneLicence, cloneTrial }).filter(([, v]) => v)); if (Object.keys(keep).length) await this.saveSettings(keep); }   // keeps your Pro / My Clone keys
   async reclassify() { const a = this.areas(); for (const d of this.docs) if (!d.areaLocked) d.area = classify(d.text, d.title + ' ' + d.path, a); await this.b.putDocs(this.docs); }
 
   backup({ includeKey = false } = {}) {

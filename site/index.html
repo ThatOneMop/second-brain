@@ -16,8 +16,8 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="nav"><div class="wrap">
-  <a class="logo" href="./"><img src="app/icons/icon.svg" alt="" width="32" height="32">Second Brain</a>
-  <nav aria-label="Page"><a href="#how">How it works</a><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></nav>
+  <a class="logo" href="./"><img src="app/icons/icon.svg" alt="" width="32" height="32"><span data-brand>Second Brain</span></a>
+  <nav aria-label="Page"><a href="#how">How it works</a><a href="#features">Features</a><a href="#clone">My Clone</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></nav>
   <a class="btn sm" href="app/">Open the app</a>
 </div></header>
 
@@ -25,7 +25,7 @@
 <div class="wrap hero">
   <div>
     <h1>All your AI chats.<br><span>One brain you can ask.</span></h1>
-    <p class="lead">Second Brain reads your history from ChatGPT, Claude, Gemini, Grok, Copilot, Perplexity, Meta AI and your Grok Bot agents, sorts it into projects and areas, and becomes a Chief of Staff that answers with sources — <b>without your data ever leaving your device</b>.</p>
+    <p class="lead">Second Brain reads your history from ChatGPT, Claude, Gemini, Grok, Copilot, Perplexity, Meta AI and your Grok Bot agents, sorts it into projects and areas, sorts your email, becomes a Chief of Staff that answers with sources and plans your day, and can even learn to write like you — <b>without your data ever leaving your device</b>.</p>
     <div class="cta"><a class="btn" href="app/">Start free — no sign-up</a><a class="btn ghost" href="https://github.com/ThatOneMop/second-brain/releases/latest">⬇ Download</a></div>
     <ul class="trust"><li>No account</li><li>Nothing uploaded</li><li>Works offline</li><li>Phone + computer</li><li>Open source</li></ul>
   </div>
@@ -50,6 +50,9 @@
   <h2>A Chief of Staff, not just search</h2>
   <p class="sub">Built on the PARA method (Projects, Areas, Resources, Archive) so your brain stays tidy without you filing anything.</p>
   <div class="grid">
+    <div class="card"><div class="ic" aria-hidden="true">📬</div><h3>Email sorter <small class="new">new</small></h3><p>Bring in Gmail (Takeout), Apple Mail, Thunderbird or Outlook email. It's sorted on your device into ⚡ Needs you, School, Sport, Moto, Receipts, Newsletters, Promotions and Spam-ish — each with the reason why, a one-line summary, the to-dos people asked of you, and a reply draft you copy. It never sends email.</p></div>
+    <div class="card"><div class="ic" aria-hidden="true">🤖</div><h3>An assistant that does things <small class="new">new</small></h3><p>"Plan my day", "remind me to email coach by Friday", "done: air filter", "note: …", "which emails need a reply?", "summarise this week" — every action has Undo, every answer links its sources. Press N anywhere for quick capture.</p></div>
+    <div class="card"><div class="ic" aria-hidden="true">🪞</div><h3>My Clone <small class="new">new</small></h3><p>An AI version of <i>you</i>, built only from your own notes, chats and the emails you sent. It answers as you, drafts messages in your voice (you copy and send them), and tells you if a message sounds like you. You see, edit, export or delete everything it learned.</p></div>
     <div class="card"><div class="ic" aria-hidden="true">💬</div><h3>Answers with sources</h3><p>Every answer cites the notes it came from. Tap a [1] to read the original.</p></div>
     <div class="card"><div class="ic" aria-hidden="true">🧠</div><h3>Understands what you mean</h3><p>New in v0.4: smart search runs a small AI model on your device, so "who helps me with corners?" finds your coach even when the words don't match. No AI key, works offline.</p></div>
     <div class="card"><div class="ic" aria-hidden="true">✅</div><h3>To-dos with due dates</h3><p>Pulls "by Friday", "next week" and "due 12/3" out of your chats into one list — overdue, today, this week. Tick them off, add your own, get a reminder.</p></div>
@@ -63,15 +66,36 @@
   <img class="shot board" src="img/desktop-board.png" alt="The status board: one card per area showing what needs attention, the next to-do and the last decision" width="1366" height="900" loading="lazy">
 </div></section>
 
+<section id="see"><div class="wrap">
+  <h2>Email sorted. Day planned.</h2>
+  <p class="sub">New in v0.5: the 📬 Mail tab sorts your email on your device and shows why; the assistant turns it — and your notes — into a plan with sources.</p>
+  <div class="phone see">
+    <img class="shot" src="img/desktop-mail.png" alt="The Mail tab: threads sorted into Needs you, School, Sport, Moto, Receipts and more, with a thread open showing why it was sorted, a summary, its to-dos and a reply draft" width="1366" height="900" loading="lazy">
+    <img class="shot p" src="img/phone-plan.png" alt="Today on a phone: your plan for today with a top 3 and a button showing 4 emails need you, then the to-do list" width="390" height="844" loading="lazy">
+  </div>
+</div></section>
+
+<section id="clone"><div class="wrap">
+  <h2>🪞 My Clone — you, on your device</h2>
+  <p class="sub">My Clone learns your tone, your greetings and sign-offs, the phrases you use, what you're into and what you think — <b>only from your own words</b>. Other people's messages and AI replies are left out, and it all stays on this device.</p>
+  <div class="grid">
+    <div class="card"><div class="ic" aria-hidden="true">💭</div><h3>Ask it as you</h3><p>"What do I think about the new kart?" — it answers in first person, quoting what you've written, with sources.</p></div>
+    <div class="card"><div class="ic" aria-hidden="true">✍️</div><h3>Drafts in your voice</h3><p>Messages and email replies that sound like you. <b>Copy-only — it never sends anything.</b> You decide what goes out.</p></div>
+    <div class="card"><div class="ic" aria-hidden="true">✅</div><h3>"Would I say this?"</h3><p>Paste a message and get a sounds-like-you score with what to change.</p></div>
+    <div class="card"><div class="ic" aria-hidden="true">🛡️</div><h3>Yours only</h3><p>A clone of yourself — never of anyone else. No voice or face cloning. Edit what it learned, export it as a file, or delete it in one tap.</p></div>
+  </div>
+  <img class="shot board" src="img/desktop-clone.png" alt="My Clone: your style, interests and phrases learned from your own writing, with a 14-day free preview, an edit form and a would-I-say-this check" width="1366" height="900" loading="lazy">
+</div></section>
+
 <section id="pricing"><div class="wrap">
   <h2>Simple pricing</h2>
-  <p class="sub">No subscription — Second Brain has no servers to pay for, so you shouldn't pay monthly. Your data is never locked: importing, asking, backups and export are always free.</p>
+  <p class="sub">No monthly fees — there are no servers to pay for. Pro is a one-off; My Clone is an optional yearly add-on. Your data is never locked: importing, asking, backups and export are always free.</p>
   <div class="pricing">
     <div class="plan">
       <h3>Free</h3>
       <p class="price">A$0 <small>forever</small></p>
       <ul>
-        <li>Import from every supported app</li><li>Offline brain with sources</li><li>Smart search on your device (understands meaning)</li><li>To-dos with due dates, reminders, status board</li><li>Today briefing, "what changed", Library, PARA, tags</li><li>Desktop app for Windows, Mac and Linux</li><li>Backup, restore and Markdown export</li><li>Up to 1,000 notes</li>
+        <li>Import from every supported app</li><li>Offline brain with sources</li><li>Smart search on your device (understands meaning)</li><li>To-dos with due dates, reminders, status board</li><li>Today briefing, "what changed", Library, PARA, tags</li><li>Desktop app for Windows, Mac and Linux</li><li>Backup, restore and Markdown export</li><li>Email sorter on your device: summaries, to-dos, reply drafts</li><li>Assistant: plan my day, reminders, notes, week recap, quick capture</li><li>Up to 1,000 notes (email doesn't count)</li>
       </ul>
       <a class="btn ghost" href="app/">Open the app</a>
     </div>
@@ -80,11 +104,21 @@
       <h3>Pro <span id="proSoon" class="soon hidden">Coming soon</span></h3>
       <p class="price"><span data-price>A$29</span> <small data-price-note>one-off</small></p>
       <ul>
-        <li>Everything in Free</li><li>Unlimited notes</li><li>AI brain — Ollama (free, local) or your own OpenRouter key</li><li>Weekly digest: what changed, what's next, projects going quiet — copy, download or print</li><li>Calendar export of your to-dos (.ics with reminders)</li><li>Password-encrypted backups</li><li>Accent colours</li><li>Supports an independent developer</li>
+        <li>Everything in Free</li><li>Unlimited notes</li><li>AI brain — Ollama (free, local) or your own OpenRouter key</li><li>Weekly digest: what changed, what's next, projects going quiet — copy, download or print</li><li>Calendar export of your to-dos (.ics with reminders)</li><li>AI email sorting, summaries and reply drafts (your own AI)</li><li>Connect Gmail (your own Google client ID) or IMAP (desktop app)</li><li>Password-encrypted backups</li><li>Accent colours</li><li>Supports an independent developer</li>
       </ul>
       <a class="btn" id="buyPro" href="#pricing" aria-disabled="true">Get notified</a>
       <p class="fine" id="buyNote"></p>
       <p class="fine">Prices in Australian dollars. Already have a key? Open the app → Settings → Pro.</p>
+    </div>
+    <div class="plan clone">
+      <span class="badge">YEARLY</span>
+      <h3>🪞 My Clone <span id="cloneSoon" class="soon hidden">Coming soon</span></h3>
+      <p class="price"><span data-clone-price>A$39</span> <small data-clone-note>per year · 14-day free preview</small></p>
+      <ul>
+        <li>An AI version of you, from your own writing only</li><li>Answers as you, with sources</li><li>Drafts messages and replies in your voice (copy-only)</li><li>"Would I say this?" style check</li><li>Edit, export or delete your clone any time (always free)</li><li>Works offline; optional written answers with your own AI key</li><li>Works with Free or Pro — billed once a year, separate from Pro</li>
+      </ul>
+      <a class="btn" id="buyClone" href="app/">Try it free for 14 days</a>
+      <p class="fine" id="buyCloneNote"></p>
     </div>
   </div>
 </div></section>
@@ -92,17 +126,20 @@
 <section id="faq"><div class="wrap">
   <h2>Questions</h2>
   <details><summary>Is my data really private?</summary><p>Yes. The app runs entirely in your browser and stores your notes in your browser's own storage. Nothing you import is sent to us — there is no "us" server. If you switch on OpenRouter (Pro), your question and the matching notes are sent to OpenRouter to write the answer; the offline brain and Ollama keep everything on your device.</p></details>
+  <details><summary>Does it read or send my email?</summary><p>It only sees email you bring in — an export file, or (Pro) a read-only Gmail or IMAP download that you start. Sorting, summaries, to-dos and reply drafts are worked out on your device. <b>It never sends email</b>: you copy a draft or open it in your own email app and press send yourself. If you switch on OpenRouter (Pro), AI sorting sends only each email's subject, sender and a short snippet to OpenRouter.</p></details>
   <details><summary>Do I need to pay for AI?</summary><p>No. The offline brain finds and quotes the right parts of your notes for free. Pro adds written AI answers using Ollama (free, runs on your computer) or OpenRouter (you pay OpenRouter for what you use).</p></details>
   <details><summary>How do I move to my phone?</summary><p>Settings → Download backup on one device, then Settings → Restore backup on the other. Each device keeps its own private copy.</p></details>
   <details><summary>Which formats are tested?</summary><p>ChatGPT (including edited and regenerated branches), Claude (chats and projects), Gemini (Google Takeout, HTML or JSON), Grok, Grok Bot agents, Markdown, text, HTML, CSV and JSON. Each importer is tested with example files shaped like that app's current export, including very large exports (they're read in pieces, so a 500 MB file is fine). Apps change their formats, so Gemini, Grok, Copilot, Perplexity and Meta AI are still marked "unverified" until more real exports are tried — anything unrecognised goes through the catch-all importer, and the app tells you clearly if a file is damaged or cut off.</p></details>
   <details><summary>Is there a desktop app?</summary><p>Yes — <a href="https://github.com/ThatOneMop/second-brain/releases/latest">download it from GitHub</a> for Windows, Mac (Apple silicon or Intel) or Linux. It's the same app, running on your computer with no internet. It isn't code-signed yet (that costs money every year), so the first time Windows says "Windows protected your PC" (click More info → Run anyway) and a Mac asks you to allow it in System Settings → Privacy &amp; Security → Open Anyway. The desktop app keeps its own notes, separate from the website — move them with Backup and Restore.</p></details>
-  <details><summary>What happens if I stop paying?</summary><p>There is nothing to stop — Pro is a one-off purchase. If you ever remove Pro, all your notes stay; only the Pro extras switch off.</p></details>
-  <details><summary>Who makes this?</summary><p>Second Brain is a hobby project by an independent developer in Australia. The code is open source on GitHub. It hasn't been reviewed by a lawyer or a security auditor — see the <a href="privacy.html">privacy policy</a> and <a href="terms.html">terms</a>.</p></details>
+  <details><summary>What is My Clone, and is it safe?</summary><p>My Clone is an AI version of <b>you</b>, built only from your own notes, your side of AI chats and emails you sent. It runs on your device; if you switch on your own AI key (OpenRouter), your question, your style profile and a few of your own writing samples are sent to OpenRouter to write the answer. It's for cloning yourself only — please don't use it to pretend to be someone else — and there's no voice or face cloning. It never sends messages: you copy a draft and send it yourself.</p></details>
+  <details><summary>What happens if I stop paying?</summary><p>Pro is a one-off purchase, so there is nothing to stop. My Clone is yearly: if you don't renew, the clone pauses but your profile is kept — you can still export or delete it, and renew later. Your notes are never affected.</p></details>
+  <details><summary>What's coming next?</summary><p>On the roadmap: a <b>My Clone 3D avatar</b> — a 3D version of yourself, made from your own selfies or a ready-made or Blender avatar, that your clone speaks through using a generic (not cloned) voice. Self-only, with your consent. It isn't built yet. See the <a href="https://github.com/ThatOneMop/second-brain/blob/main/docs/ROADMAP.md">roadmap</a>.</p></details>
+  <details><summary>Who makes this?</summary><p><span data-brand>Second Brain</span> is a hobby project by an independent developer in Australia. The code is open source on GitHub. It hasn't been reviewed by a lawyer or a security auditor — see the <a href="privacy.html">privacy policy</a> and <a href="terms.html">terms</a>.</p></details>
 </div></section>
 </main>
 
 <footer><div class="wrap">
-  <span>© 2026 Second Brain · a hobby project</span>
+  <span>© 2026 <span data-brand>Second Brain</span> · a hobby project</span>
   <nav aria-label="Footer"><a href="app/">App</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="https://github.com/ThatOneMop/second-brain">Source code</a><a href="https://github.com/ThatOneMop/second-brain/issues">Contact</a></nav>
 </div></footer>
 <script type="module" src="site.js"></script>

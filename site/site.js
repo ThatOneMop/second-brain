@@ -1,9 +1,14 @@
 // Landing page: fill in the price and the Pro button from the shared config.
 import { CONFIG } from './app/js/config.js';
 const $ = s => document.querySelector(s);
+for (const el of document.querySelectorAll('[data-brand]')) el.textContent = CONFIG.company;   // brand comes from app/js/config.js only
 if (matchMedia('(display-mode: standalone)').matches) location.replace('app/');   // installed app opened at the old address
 for (const el of document.querySelectorAll('[data-price]')) el.textContent = CONFIG.proPrice;
 for (const el of document.querySelectorAll('[data-price-note]')) el.textContent = CONFIG.proPriceNote;
+for (const el of document.querySelectorAll('[data-clone-price]')) el.textContent = CONFIG.clonePrice;
+for (const el of document.querySelectorAll('[data-clone-note]')) el.textContent = CONFIG.clonePriceNote;
+if (CONFIG.cloneCheckoutUrl) { $('#buyCloneNote').innerHTML = `Already trying it? <a href="${CONFIG.cloneCheckoutUrl}">Buy My Clone — ${CONFIG.clonePrice}/year</a>. Your yearly key arrives by email.`; }
+else { $('#cloneSoon').classList.remove('hidden'); $('#buyCloneNote').textContent = "The 14-day preview is free and needs no sign-up. Buying a year isn't open yet — nothing to pay."; }
 const buy = $('#buyPro'), note = $('#buyNote');
 if (CONFIG.checkoutUrl) {
   buy.href = CONFIG.checkoutUrl; buy.textContent = `Buy Pro — ${CONFIG.proPrice}`; buy.removeAttribute('aria-disabled');

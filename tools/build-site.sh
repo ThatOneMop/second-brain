@@ -6,5 +6,13 @@ OUT="${1:-_site}"
 rm -rf "$OUT"; mkdir -p "$OUT"
 cp -r site/. "$OUT/"
 cp -r web-app "$OUT/app"
+# brand: the one constant in web-app/js/config.js also names the installed app
+BRAND="$(sed -n "s/^ *company: '\([^']*\)'.*/\1/p" web-app/js/config.js)"
+if [ -n "$BRAND" ] && [ "$BRAND" != "Second Brain" ]; then
+  python3 - "$OUT/app/manifest.webmanifest" "$BRAND" <<'PY2'
+import json, sys
+p, b = sys.argv[1], sys.argv[2]; m = json.load(open(p)); m['name'] = 'Second Brain by ' + b; open(p, 'w').write(json.dumps(m, indent=2))
+PY2
+fi
 touch "$OUT/.nojekyll"
 echo "built $OUT"

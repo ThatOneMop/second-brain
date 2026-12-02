@@ -145,7 +145,7 @@ export class Index {
     }
     let res = [...best.values()].sort((a, b) => b.score - a.score);
     this.lastMode = 'keywords';
-    if (this.emb && !filter._prf) {   // hybrid: blend keyword and meaning ranks (reciprocal rank fusion)
+    if (this.emb && !filter._prf && !filter.keywordsOnly) {   // hybrid: blend keyword and meaning ranks (reciprocal rank fusion)
       const sem = this.meaning(q, filter);
       const semRank = [...sem.entries()].sort((a, b) => b[1].cos - a[1].cos);
       const kwRank = new Map(res.map((r, i) => [r.doc.id, i]));

@@ -2,6 +2,7 @@
 import { blobSource, isZipSource, listZipBlob, jsonItems, ImportError } from './stream.js';
 export { ImportError };
 import { isSecretPath, redact } from './secrets.js';
+import { parseMessage, mboxMessages, threadMessages, threadDoc } from './mail-parse.js';
 
 export const USER = 'Me';
 const td = new TextDecoder();
@@ -299,7 +300,7 @@ function xArchiveJs(text, fn) {
 }
 
 export const TEXT_EXT = ['md', 'markdown', 'txt', 'org', 'rst'];
-export const SUPPORTED = [...TEXT_EXT, 'json', 'html', 'htm', 'csv', 'js', 'zip'];
+export const SUPPORTED = [...TEXT_EXT, 'json', 'html', 'htm', 'csv', 'js', 'zip', 'mbox', 'eml'];
 const ext = fn => (base(fn).match(/\.([^.]+)$/) || [])[1]?.toLowerCase() || '';
 
 export function parseText(text, fn) {
@@ -352,13 +353,39 @@ export async function importFiles(files, onProgress = () => {}, opts = {}) {
   let totalBytes = files.reduce((a, f) => a + (f.blob?.size ?? f.bytes?.length ?? (f.text || '').length), 0) || 1, doneBytes = 0;
   const frac = (extra = 0) => Math.min(0.99, (doneBytes + extra) / totalBytes);
   const emit = (ds) => { const got = finish(ds); if (opts.onDocs) opts.onDocs(got); else docs.push(...got); return got.length; };
+  // email: messages from every file are collected, then threaded together at the end
+  const mo = opts.mail || {}, now = mo.now || new Date(), months = mo.sinceMonths ?? 12;
+  const since = months ? new Date(now.getFullYear(), now.getMonth() - months, now.getDate()).toISOString().slice(0, 10) : '';
+  const mailMsgs = []; let mailOld = 0;
+  const keepMsg = (m, name) => {
+    if (since && m.date && m.date.slice(0, 10) < since) { mailOld++; return; }
+    m.text = redact(m.text.slice(0, 6000)); m.subject = redact(m.subject); m.file = name; mailMsgs.push(m);
+  };
+  async function mailFile(name, src, kind, weight) {
+    const label = shortName(name); let n = 0;
+    if (kind === 'eml') { keepMsg(parseMessage(new Uint8Array(await (await src.blob()).arrayBuffer())), name); n = 1; }
+    else {
+      let read = 0; const counted = (async function* () { const r = (await src.stream()).getReader(); for (;;) { const { done, value } = await r.read(); if (done) return; read += value.length; yield value; } })();
+      try {
+        for await (const raw of mboxMessages(counted)) {
+          keepMsg(parseMessage(raw), name); n++;
+          if (n % 200 === 0) { onProgress(`${label}: ${n} emails read (${mb(read)} of ${mb(src.size)})…`, frac(weight * Math.min(1, read / (src.size || 1)))); await new Promise(r => setTimeout(r, 0)); }
+        }
+      } catch (err) { throw new ImportError(`${label}: ${err.message}`); }
+      if (!n) throw new ImportError(`${label} has no emails in it.`);
+    }
+    doneBytes += weight;
+    report.push({ name, found: n, as: 'Email', unit: 'emails' });
+  }
 
   async function one(name, src, depth, siblings = new Set(), weight = src.size) {
     const label = shortName(name);
     if (isSecretPath(name)) { report.push({ name, skipped: 'looks like a secret file' }); return; }
     if (ACCOUNT_FILE.test(name) && depth > 0) { report.push({ name, skipped: 'account details, not chats (left out on purpose)' }); return; }
     const hint = hintFor(name, siblings); if (hint) { report.push({ name, skipped: hint }); return; }
-    const e = ext(name);
+    let e = ext(name);
+    if (depth === 0 && !SUPPORTED.includes(e) && src.size > 5) { const head = await (await src.blob()).slice(0, 5).text(); if (head === 'From ') e = 'mbox'; }
+    if (e === 'mbox' || e === 'eml') { await mailFile(name, src, e, weight); return; }
     const zip = e === 'zip' || (depth === 0 && !SUPPORTED.includes(e) && await isZipSource(src));
     if (!SUPPORTED.includes(e) && !zip) { report.push({ name, skipped: 'file type not supported' }); return; }
     if (zip) {
@@ -415,6 +442,15 @@ export async function importFiles(files, onProgress = () => {}, opts = {}) {
     const blob = f.blob || new Blob([f.bytes || new TextEncoder().encode(f.text || '')]);
     try { await one(f.name, blobSource(blob), 0); }
     catch (err) { report.push({ name: f.name, skipped: err instanceof ImportError ? err.message : `couldn't read it (${err.message})` }); }
+  }
+  if (mailMsgs.length || mailOld) {
+    const me = new Set((mo.me || []).map(x => x.toLowerCase()));
+    for (const m of mailMsgs) if (m.labels.some(l => /^sent( mail| items)?$/i.test(l)) && m.from.addr) me.add(m.from.addr);
+    const threads = threadMessages(mailMsgs, { maxThreads: mo.maxThreads || 5000 });
+    const got = emit(threads.map(t => { const d = threadDoc(t, { me: [...me] }); d.mail.me = [...me]; return d; }));
+    report.push({ name: 'Email', found: got, as: 'Email', unit: 'threads' });
+    if (mailOld) report.push({ name: 'Email', skipped: `${mailOld} emails older than ${months} months left out (change it in Settings → Email)` });
+    if (threads.dropped) report.push({ name: 'Email', skipped: `${threads.dropped} older threads left out — only the newest ${mo.maxThreads || 5000} are kept` });
   }
   onProgress('Done', 1);
   return { docs, report };

@@ -1,0 +1,21 @@
+From: "Patel, Anita" <a.patel@school.example>
+To: Sam <sam@home.example>
+Subject: =?UTF-8?Q?Permission_note_=E2=80=94_museum_excursion?=
+Date: Sun, 29 Nov 2026 21:45:00 +0000
+Message-ID: <sci2@school.example>
+In-Reply-To: <sci1@school.example>
+References: <sci1@school.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="b1"
+
+--b1
+Content-Type: text/plain; charset=utf-8
+
+Here is the permission note to print and sign. Return it by Friday please.
+--b1
+Content-Type: application/pdf; name="permission-note.pdf"
+Content-Disposition: attachment; filename="permission-note.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQKJUV4YW1wbGUgb25seQo=
+--b1--

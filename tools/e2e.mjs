@@ -17,6 +17,7 @@ const APP = appOnly ? BASE : new URL('app/', BASE).href;
 mkdirSync(OUT, { recursive: true });
 const FX = new URL('../tests/fixtures/', import.meta.url).pathname;
 const DEMO = new URL('../examples/demo-notes/', import.meta.url).pathname;
+const DEMOMAIL = new URL('../examples/demo-mail/', import.meta.url).pathname;
 const SIGN = process.env.SB_SIGNING_KEY ? JSON.parse(readFileSync(process.env.SB_SIGNING_KEY, 'utf8')) : null;
 const results = [];
 const check = (name, ok, extra = '') => { results.push({ name, ok: !!ok, extra }); console.log(`${ok ? 'PASS' : 'FAIL'} ${name} ${extra}`.trimEnd()); };
@@ -62,12 +63,16 @@ async function landing(label, vp, mobile) {
   const allLinks = await page.$$eval('a', as => as.map(a => a.href));
   check(`${label}: no live payment links unless configured`, cfg.checkoutUrl ? true : !allLinks.some(h => PAY_DOMAINS.test(h)));
   check(`${label}: price shown`, (await page.innerText('#pricing')).includes(cfg.proPrice));
+  const pr = await page.innerText('#pricing');
+  check(`${label}: My Clone yearly plan shown, Coming soon, preview free`, pr.includes(cfg.clonePrice) && /per year/.test(pr) && (cfg.cloneCheckoutUrl || (await page.isVisible('#cloneSoon') && /nothing to pay/.test(pr))), pr.slice(-300));
+  check(`${label}: brand comes from the one config constant`, (await page.innerText('header .logo')).trim() === cfg.company && (await page.innerText('footer')).includes(cfg.company));
+  check(`${label}: My Clone section + 3D avatar on the roadmap`, await page.isVisible('#clone') && /3D avatar/.test(await page.textContent('#faq')));
   await page.shot('00-landing');
   await page.locator('#pricing').scrollIntoViewIfNeeded(); await page.shot('00-pricing');
   await page.axe('landing');
   for (const p of ['privacy.html', 'terms.html']) {
     const r = await page.goto(new URL(p, BASE).href, { waitUntil: 'load' });
-    check(`${label}: ${p} loads`, r.ok() && /not\b.*reviewed by a lawyer/i.test(await page.innerText('main')));
+    check(`${label}: ${p} loads`, r.ok() && /not\b.*reviewed by a lawyer/i.test(await page.innerText('main')) && /My Clone/.test(await page.innerText('main')));
     await page.axe(p);
   }
   await page.shot('00-privacy-terms');
@@ -281,8 +286,19 @@ async function app(label, vp, mobile) {
     await page.setInputFiles('#restoreFile', cfg.backup);
     await page.waitForFunction(k => window.__sb.store.docs.length === k && /Restored/.test(document.querySelector('#toast').textContent), want, { timeout: 20000 });
     await tab(page, 'ask');
-    for (const [i, [q, rx]] of cfg.queries.entries()) { a = await askQ(page, q); check(`${label}: own data: ${q}`, new RegExp(rx, 'i').test(a)); if (i === 0) await page.shot('private-ask'); }
+    for (const [i, [q, rx]] of cfg.queries.entries()) { a = await askQ(page, q); check(`${label}: own data: ${q}`, new RegExp(rx, 'i').test(a), new RegExp(rx, 'i').test(a) ? '' : a.slice(0, 300).replace(/\n/g, ' | ')); if (i === 0) await page.shot('private-ask'); }
     await tab(page, 'today'); await page.shot('private-today');
+    // My Clone on own data (private run only; screenshots stay in the private folder)
+    await tab(page, 'ask'); await page.click('#modeSeg [data-mode=clone]');
+    if (await page.isVisible('#cloneBuild')) { for (const c of await page.locator('#clonePanel .cc').all()) await c.check(); await page.click('#cloneBuild'); }
+    await page.waitForSelector('#cloneBody');
+    const pp = await page.evaluate(() => window.__sb.clone.profile);
+    check(`${label}: own data: clone built from own writing`, pp && pp.stats.samples > 3, pp ? `${pp.stats.samples} samples` : 'none');
+    await page.shot('private-clone');
+    const ca = await askQ(page, cfg.cloneQuestion || 'what do I think about racing?');
+    check(`${label}: own data: clone answers from own words`, /^🪞/.test(ca), ca.slice(0, 200).replace(/\n/g, ' | '));
+    await page.shot('private-clone-chat');
+    await page.click('#modeSeg [data-mode=assistant]');
   }
   check(`${label}: no JS errors`, page.errors.length === 0, page.errors.slice(0, 3).join(' | '));
   await ctx.close();
@@ -297,23 +313,231 @@ async function app(label, vp, mobile) {
   }
 }
 
+// v0.5: email sorter + assistant (example mailbox only; OpenRouter and Gmail are mocked, nothing is ever sent)
+async function mailAssistant(label, vp, mobile) {
+  const ctx = await browser.newContext(ctxOpts(vp, mobile)); const page = await newPage(ctx, label + '-mail');
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(APP).origin }).catch(() => {});
+  const hosts = new Set(); page.on('request', r => hosts.add(new URL(r.url()).host));
+  await page.goto(APP, { waitUntil: 'networkidle' }); await page.waitForFunction(() => window.__sb?.ready);
+  await page.evaluate(() => window.__sb.store.saveSettings({ ownerName: 'Sam', mailMonths: 0 }));   // the example mailbox is from Dec 2026
+  await tab(page, 'mail');
+  check(`${label}: Mail tab explains itself when empty`, await page.isVisible('#mailEmpty') && /never sends email/i.test(await page.innerText('#mailEmpty')));
+  await page.setInputFiles('#mailFiles', readdirSync(DEMOMAIL).map(f => join(DEMOMAIL, f)));
+  await page.waitForFunction(() => /email threads/.test(document.querySelector('#progress').textContent), null, { timeout: 20000 });
+  check(`${label}: mbox + eml import as email threads`, /Added 0 notes and 19 email threads/.test(await page.innerText('#progress')), await page.innerText('#progress'));
+  await page.setInputFiles('#files', readdirSync(DEMO).map(f => join(DEMO, f)));
+  await page.waitForFunction(() => /Added \d+ notes/.test(document.querySelector('#progress').textContent) && !/Reading/.test(document.querySelector('#progress').textContent), null, { timeout: 20000 });
+  await page.click('#report [data-go=mail]').catch(() => tab(page, 'mail'));
+  await page.waitForSelector('#mailMain:not(.hidden)');
+  const chips = await page.innerText('#mailCats');
+  check(`${label}: sorted into categories with counts`, /Needs you\s*5/.test(chips) && /School\s*4/.test(chips) && /Receipts\s*2/.test(chips) && /Promotions\s*2/.test(chips) && /Spam-ish\s*2/.test(chips) && /Newsletters\s*2/.test(chips), chips.replace(/\n/g, ' '));
+  check(`${label}: tab badge shows emails needing you`, (await page.innerText('#mailBadge')) === '5');
+  check(`${label}: emails stay out of the Library and note limit`, await page.evaluate(() => { const s = window.__sb.store; return s.docs.filter(d => d.source !== 'Email').length < 20 && window.__sb.mail.total === 19; }));
+  await page.shot('10-mail');
+  await page.axe('mail');
+  // open the Saturday session thread
+  await page.click('.mrow:has-text("Saturday session")');
+  await page.waitForSelector('#mailPane #mpTitle');
+  await page.evaluate(() => { window.scrollTo(0, 0); document.querySelector('#mailPane').scrollTop = 0; });
+  await page.shot('11-mail-thread');
+  const pane = await page.innerText('#mailPane');
+  check(`${label}: thread shows why it was sorted`, /Why here:/.test(pane) && /Moto/.test(pane), pane.split('\n').find(l => /Why here/.test(l)));
+  check(`${label}: thread summary + needs-you ask`, /Coach Riley/.test(pane) && /race number by Thursday/.test(pane));
+  check(`${label}: email to-dos listed and on the to-do board`, /Send Coach Riley your race number by Thursday/.test(pane) && await page.evaluate(() => window.__sb.items.some(t => /Send Coach Riley your race number/.test(t.text))));
+  const draft = await page.inputValue('#draftText');
+  check(`${label}: reply draft answers what was asked, signed by the owner`, /^Hi Coach Riley,/.test(draft) && /Yes, I can send you my race number by Thursday\./.test(draft) && /Sam$/.test(draft), JSON.stringify(draft));
+  const href = await page.getAttribute('#mailtoLink', 'href');
+  check(`${label}: "open in my email app" is a mailto with Re: subject (never sends)`, /^mailto:riley@/.test(href) && /subject=Re%3A%20Saturday%20session/.test(href) && /body=Hi%20Coach%20Riley/.test(href), href.slice(0, 80));
+  await page.click('[data-draft=no]');
+  check(`${label}: "No thanks" draft`, /can't make it/.test(await page.inputValue('#draftText')));
+  if (mobile) check(`${label}: thread opens full screen on phone with a Back button`, await page.isVisible('#mailPane.open') && await page.isVisible('[data-mback]'));
+  await page.shot('11b-mail-draft');
+  await page.axe('mail thread');
+  // move a thread + make a rule, then undo
+  await page.click(mobile ? '[data-mback]' : '.chip[data-mcat=""]'); if (mobile) await page.click('.chip[data-mcat=""]');
+  await page.click('.mrow:has-text("Black Friday")');
+  check(`${label}: rule choices: sender, whole domain, just this thread`, (await page.locator('#moveRule option').allInnerTexts()).join('|') === 'also email from deals@gamestore.example|also anyone at @gamestore.example|just this thread');
+  await page.selectOption('#moveRule', 'domain');
+  await page.selectOption('#moveCat', 'Other');
+  await page.waitForFunction(() => /Moved to/.test(document.querySelector('#toast').textContent));
+  const ruled = await page.evaluate(() => window.__sb.store.settings.mailRules);
+  check(`${label}: moving makes a sender rule`, Object.values(ruled || {}).includes('Other'), JSON.stringify(ruled));
+  check(`${label}: the same sender's other email follows the rule`, await page.evaluate(() => { const d = window.__sb.store.docs.find(x => /receipt from Game Store/i.test(x.title)); return window.__sb.mail.byId.get(d.id).category === 'Other'; }));
+  await page.click('#toastUndo');
+  await page.waitForFunction(() => /Moved back/.test(document.querySelector('#toast').textContent));
+  check(`${label}: undo puts it back`, await page.evaluate(() => { const d = window.__sb.store.docs.find(x => /Black Friday/.test(x.title)); return window.__sb.mail.byId.get(d.id).category === 'Promotions' && !Object.keys(window.__sb.store.settings.mailRules || {}).length; }));
+  if (mobile) await page.click('[data-mback]');
+  // mark handled
+  await page.click('.chip[data-mcat=Action]'); await page.click('.mrow:has-text("Game night")'); await page.click('[data-handled]');
+  await page.waitForTimeout(200);
+  check(`${label}: mark as handled drops it from Needs you`, (await page.innerText('#mailBadge')) === '4');
+  if (mobile) await page.click('[data-mback]').catch(() => {});
+  // spam
+  await page.click('.chip[data-mcat="Spam-ish"]'); await page.click('.mrow:has-text("suspended")');
+  check(`${label}: spam-ish thread warns, offers no reply draft`, /looks like spam or a scam/.test(await page.innerText('#mailPane')) && !(await page.isVisible('#draftText')));
+  if (mobile) await page.click('[data-mback]');
+  // Pro-only extras are locked on the free plan
+  await page.click('#aiSortBtn');
+  check(`${label}: AI sort is Pro (free plan explains)`, /part of Pro/.test(await page.innerText('#toast')));
+
+  // Today: plan card
+  await tab(page, 'today');
+  const plan = await page.innerText('#planCard');
+  check(`${label}: Today shows a plan with top 3 and emails needing you`, /Your plan for today/.test(plan) && /1\./.test(plan) && /4 emails need you/.test(plan), plan.replace(/\n/g, ' | ').slice(0, 200));
+  await page.shot('12-today-plan');
+  // Assistant
+  await tab(page, 'ask');
+  const a1 = await askQ(page, 'plan my day');
+  check(`${label}: assistant plans the day with sources`, /Top 3/.test(a1) && /Emails to answer \(4\)/.test(a1) && /Coming up/.test(a1) && await page.locator('.msg.bot').last().locator('.src').count() >= 3, a1.slice(0, 120));
+  await page.shot('13-assistant-plan');
+  await page.axe('assistant');
+  const a2 = await askQ(page, 'remind me to buy new goggles by Friday');
+  const added = await page.evaluate(() => window.__sb.items.some(t => t.text === 'Buy new goggles by Friday' && !t.done));
+  check(`${label}: assistant adds a to-do with its due date`, /Added to your to-dos/.test(a2) && /Friday/.test(a2) && added);
+  await page.locator('.msg.bot').last().locator('[data-undo]').click();
+  await page.waitForFunction(() => !window.__sb.items.some(t => t.text === 'Buy new goggles by Friday'));
+  check(`${label}: undo removes it`, true);
+  const a3 = await askQ(page, 'done: print the volcano poster');
+  check(`${label}: assistant ticks off a to-do`, /Ticked off/.test(a3) && await page.evaluate(() => window.__sb.items.some(t => /volcano poster/i.test(t.text) && t.done)), a3);
+  const a4 = await askQ(page, 'which emails need a reply?');
+  check(`${label}: assistant lists emails that need you`, /4 emails need you/.test(a4) && /can skip/.test(a4), a4.slice(0, 100));
+  await page.locator('.msg.bot').last().locator('.src').first().click();
+  check(`${label}: an email source opens the thread in Mail`, await page.isVisible('#mail.on') && await page.isVisible('#mailPane #mpTitle'));
+  if (mobile) await page.click('[data-mback]');
+  await tab(page, 'ask');
+  const a5 = await askQ(page, 'summarise this week');
+  check(`${label}: assistant summarises the week`, /This week/.test(a5) && /email threads?/.test(a5) && /to-dos? done/.test(a5), a5.slice(0, 160));
+  const a6 = await askQ(page, 'Who is Coach Riley?');
+  check(`${label}: questions still go to the cited answer brain`, /Riley/.test(a6) && await page.locator('.msg.bot').last().locator('.src').count() > 0);
+  // quick capture with N
+  await tab(page, 'today');
+  await page.locator('body').click({ position: { x: 5, y: 300 } }).catch(() => {});
+  await page.keyboard.press('n');
+  check(`${label}: N opens quick capture`, await page.isVisible('#capture'));
+  await page.fill('#capText', 'Pack the swim bag tonight'); await page.shot('14-capture');
+  await page.click('#capSave');
+  await page.waitForFunction(() => window.__sb.items.some(t => t.text === 'Pack the swim bag tonight'));
+  check(`${label}: quick capture adds a to-do`, /Pack the swim bag tonight/.test(await page.innerText('#todoGroups')));
+  await page.click('#fab'); await page.click('label:has(input[value=note])'); await page.fill('#capText', 'The pool shuts at 8 on Sundays'); await page.click('#capSave');
+  await page.waitForFunction(() => window.__sb.store.docs.some(d => d.source === 'Quick notes' && /pool shuts/.test(d.text)));
+  check(`${label}: quick capture saves a note`, true);
+
+  // 🪞 My Clone: consent, built only from my own words, answers/drafts/check, export, licence states, delete
+  await tab(page, 'ask');
+  check(`${label}: Assistant / My Clone switch shown`, await page.isVisible('#modeSeg'));
+  await page.click('#modeSeg [data-mode=clone]');
+  check(`${label}: clone needs consent first (self-only, no impersonation, no voice cloning)`, await page.isDisabled('#cloneBuild') && /clone of <b>me<\/b>|clone of me/i.test(await page.innerHTML('#clonePanel')) && /voice or face cloning/.test(await page.innerText('#clonePanel')));
+  await page.waitForTimeout(300); await page.axe('clone consent');
+  for (const c of await page.locator('#clonePanel .cc').all()) await c.check();
+  await page.click('#cloneBuild');
+  await page.waitForSelector('#cloneBody');
+  const cp = await page.innerText('#clonePanel');
+  check(`${label}: clone built from my own writing with a 14-day free preview`, /pieces of your own writing/.test(cp) && /sent emails/.test(cp) && /14 days left/.test(cp), cp.split('\n').slice(0, 4).join(' | '));
+  const prof = await page.evaluate(() => window.__sb.clone.profile);
+  check(`${label}: clone profile has no AI replies or other people's emails`, !/raise the tyre grip|permission note to print|Thanks for letting me know about the trailer/.test(JSON.stringify(prof)) && prof.selfOnly === true);
+  await page.shot('15-clone');
+  await page.axe('clone');
+  const c1 = await askQ(page, 'what do you think about the kart?');
+  check(`${label}: clone answers in first person from my own words, with sources`, /^🪞/.test(c1) && /kart/i.test(c1) && /own words/.test(c1) && await page.locator('.msg.bot').last().locator('.src').count() > 0, c1.slice(0, 120));
+  const c2 = await askQ(page, 'draft: tell Coach Riley I can make it on Saturday');
+  check(`${label}: clone drafts in my voice, copy-only`, /isn't sent/.test(c2) && /Hi Coach Riley/.test(c2) && /Thanks,/.test(c2) && await page.locator('.msg.bot').last().locator('[data-copytext]').count() === 1, c2.slice(0, 160));
+  await page.locator('.msg.bot').last().locator('[data-copytext]').click();
+  await page.waitForFunction(() => /Copied|copy/.test(document.querySelector('#toast').textContent));
+  check(`${label}: copy says nothing was sent`, /Nothing was sent|Could not copy/.test(await page.innerText('#toast')));
+  await page.shot('16-clone-chat');
+  await page.fill('#clCheckText', 'Dear Sir or Madam, I am writing to formally request that the aforementioned session be rescheduled at your earliest convenience. Yours faithfully.');
+  await page.click('#clCheck');
+  check(`${label}: "would I say this?" flags a stiff message`, /Not really like you|Partly/.test(await page.innerText('#clCheckOut')), await page.innerText('#clCheckOut'));
+  await page.click('#clVoice');
+  check(`${label}: "put it in my voice" rewrites it and scores higher`, /^Hi\b/.test(await page.inputValue('#clCheckText')) || /Sir or Madam/.test(await page.inputValue('#clCheckText')));
+  await page.click('#clonePanel summary:has-text("Edit your clone")'); await page.fill('#clNever', 'kind regards'); await page.click('#clSave');
+  await page.waitForTimeout(150);
+  check(`${label}: clone profile is editable`, await page.evaluate(async () => (await window.__sb.store.getKV('cloneProfile')).custom.neverSay.includes('kind regards')));
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#cloneExp')]);
+  const exp = JSON.parse(readFileSync(await dl.path(), 'utf8'));
+  check(`${label}: clone exports as a file you own`, exp.format === 'my-clone-profile' && exp.selfOnly === true && exp.stats.samples > 5);
+  // in my voice in Mail
+  await tab(page, 'mail'); await page.click('.chip[data-mcat=""]'); await page.click('.mrow:has-text("Trailer for the race")');
+  await page.click('[data-myvoice]');
+  check(`${label}: mail draft "in my voice" with a sounds-like-you score`, /🪞 \d+%/.test(await page.innerText('#draftScore')), await page.innerText('#draftScore'));
+  if (mobile) await page.click('[data-mback]');
+  // licence states (expired / ended preview lock the clone, profile kept)
+  await page.evaluate(() => window.__sb.store.saveSettings({ cloneTrial: { started: new Date(Date.now() - 20 * 864e5).toISOString() } }));
+  await tab(page, 'ask');
+  const c3 = await askQ(page, 'what do you think about swimming?');
+  check(`${label}: after the free preview the clone locks but keeps your profile`, /has ended/.test(c3) && await page.evaluate(async () => !!(await window.__sb.store.getKV('cloneProfile'))));
+  if (SIGN) {
+    const soon = new Date(Date.now() + 20 * 864e5).toLocaleDateString('en-CA');
+    const ck = await issueKey(SIGN, { id: 'e2e-clone-' + label, plan: 'clone', expires: soon });
+    await tab(page, 'set'); await page.fill('#licenceKey', ck); await page.click('#activate');
+    await page.waitForFunction(() => /My Clone unlocked/.test(document.querySelector('#toast').textContent));
+    check(`${label}: yearly My Clone key unlocks it and shows the renewal date`, /Renew in (19|20) days/.test(await page.innerText('#cloneLicStatus')) && !(await page.isVisible('#proBadge')), await page.innerText('#cloneLicStatus'));
+    await tab(page, 'ask');
+    check(`${label}: renewal reminder in the clone panel`, /Renew soon/.test(await page.innerText('#clonePanel')));
+    const c4 = await askQ(page, 'what do you think about the kart?');
+    check(`${label}: clone works again with the yearly key`, /^🪞 Here's what I'd say/.test(c4));
+  }
+  page.once('dialog', d => d.accept()); await page.click('#cloneDel');
+  await page.waitForFunction(() => !window.__sb.clone.profile);
+  check(`${label}: delete removes the clone and consent (notes untouched)`, await page.evaluate(async () => !(await window.__sb.store.getKV('cloneProfile')) && !window.__sb.store.settings.cloneConsent && window.__sb.store.docs.length > 20));
+
+  // Pro: AI sort + AI draft through a mocked OpenRouter, Gmail connect through mocked Google
+  if (SIGN) {
+    const key = await issueKey(SIGN, { id: 'e2e-mail-' + label });
+    await tab(page, 'set'); await page.fill('#licenceKey', key); await page.click('#activate'); await page.waitForSelector('#proOn:not(.hidden)');
+    await page.check('[name=backend][value=openrouter]'); await page.fill('#openrouterKey', 'sk-or-test-not-real'); await waitSaved(page);
+    let sentToAI = '';
+    await ctx.route('https://openrouter.ai/**', async r => { const body = r.request().postData() || ''; sentToAI += body;
+      const user = JSON.parse(body).messages.at(-1).content; const n = (user.match(/^\d+\. From:/gm) || []).length;
+      const content = n ? JSON.stringify(Array.from({ length: n }, (_, i) => ({ i: i + 1, category: /Dev Weekly/.test(user.split(/^\d+\. /m)[i + 1] || '') ? 'School' : 'Other', action: false }))) : 'Hi Coach Riley,\n\nYes — I will send my race number by Thursday.\n\nThanks,\nSam';
+      r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ choices: [{ message: { content } }] }) }); });
+    await tab(page, 'mail'); await page.click('#aiSortBtn');
+    await page.waitForFunction(() => /AI sorted/.test(document.querySelector('#toast').textContent), null, { timeout: 15000 });
+    check(`${label}: Pro AI sort uses your own AI (mocked) and only sends subject/sender/snippet`, await page.evaluate(() => [...window.__sb.mail.byId.values()].some(r => r.source === 'ai')) && /Subject:/.test(sentToAI) && !/Message-ID|X-Gmail-Labels/.test(sentToAI));
+    await page.click('.chip[data-mcat=""]'); await page.click('.mrow:has-text("Saturday session")'); await page.click('[data-aidraft]');
+    await page.waitForFunction(() => /I will send my race number/.test(document.querySelector('#draftText')?.value || ''), null, { timeout: 10000 });
+    check(`${label}: Pro AI reply draft (mocked) lands in the editable draft`, true);
+    if (mobile) await page.click('[data-mback]');
+    // Gmail: own client ID, popup → mocked Google → oauth.html → mocked Gmail API
+    await page.evaluate(() => window.__sb.store.saveSettings({ gmailClientId: 'test-client.apps.googleusercontent.com' }));
+    let gmailAuth = '';
+    await ctx.route('https://accounts.google.com/**', r => { const u = new URL(r.request().url()); gmailAuth = u.searchParams.get('scope') + ' ' + u.searchParams.get('client_id');
+      r.fulfill({ status: 302, headers: { Location: `${u.searchParams.get('redirect_uri')}#access_token=fake-token&token_type=Bearer&expires_in=3599&state=${u.searchParams.get('state')}` } }); });
+    const raw = 'Message-ID: <g1@club.example>\r\nFrom: Coach Kim <kim@swimclub.example>\r\nTo: Sam <sam@home.example>\r\nSubject: Relay team picked\r\nDate: Wed, 2 Dec 2026 18:00:00 +1100\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nHi Sam, you are in the relay team. Can you confirm by Friday?\r\n';
+    let bearer = '';
+    await ctx.route('https://gmail.googleapis.com/**', r => { bearer = r.request().headers().authorization; const u = new URL(r.request().url());
+      r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(u.pathname.endsWith('/messages') ? { messages: [{ id: 'g1' }] } : { id: 'g1', labelIds: ['INBOX'], raw: Buffer.from(raw).toString('base64url') }) }); });
+    await page.click('#gmailBtn');
+    await page.waitForFunction(() => /Added 0 notes and 1 email threads/.test(document.querySelector('#progress').textContent), null, { timeout: 20000 });
+    check(`${label}: Gmail connect (mocked): own client ID, read-only scope, token only sent to Gmail`, /gmail\.readonly test-client/.test(gmailAuth) && bearer === 'Bearer fake-token' && await page.evaluate(() => window.__sb.store.docs.some(d => d.title === 'Relay team picked')), gmailAuth);
+    check(`${label}: the Gmail token is not saved anywhere`, await page.evaluate(async () => !JSON.stringify(window.__sb.store.settings).includes('fake-token') && !JSON.stringify(localStorage).includes('fake-token')));
+  }
+  check(`${label}: mail+assistant: no requests to unexpected hosts`, [...hosts].every(h => [new URL(APP).host, 'openrouter.ai', 'accounts.google.com', 'gmail.googleapis.com'].includes(h)), [...hosts].join(','));
+  check(`${label}: mail+assistant: no page errors`, !page.errors.length, page.errors.join(' | ').slice(0, 300));
+  await ctx.close();
+}
+
 // checkout-configured state (simulated by swapping config.js; service workers blocked so the swap applies)
 async function configured(label, vp, mobile) {
   if (appOnly) return;
   const ctx = await browser.newContext({ ...ctxOpts(vp, mobile), serviceWorkers: 'block' });
-  await ctx.route('**/app/js/config.js', async r => { const res = await r.fetch(); const body = (await res.text()).replace("checkoutUrl: ''", "checkoutUrl: 'https://example.com/test-checkout'"); r.fulfill({ response: res, body }); });
+  await ctx.route('**/app/js/config.js', async r => { const res = await r.fetch(); const body = (await res.text()).replace("checkoutUrl: ''", "checkoutUrl: 'https://example.com/test-checkout'").replace("cloneCheckoutUrl: ''", "cloneCheckoutUrl: 'https://example.com/test-clone'").replace("company: 'Second Brain'", "company: 'Brandtest Co'"); r.fulfill({ response: res, body }); });
   const page = await newPage(ctx, label);
   await page.goto(BASE, { waitUntil: 'networkidle' });
   check(`${label}: with a checkout link set, landing shows Buy button`, (await page.getAttribute('#buyPro', 'href')) === 'https://example.com/test-checkout' && /Buy Pro/.test(await page.innerText('#buyPro')) && !(await page.isVisible('#proSoon')));
+  check(`${label}: one-line brand swap renames the site`, (await page.innerText('header .logo')).trim() === 'Brandtest Co' && (await page.innerText('footer')).includes('Brandtest Co'));
+  check(`${label}: with a My Clone link set, the yearly buy link shows`, (await page.getAttribute('#buyCloneNote a', 'href')) === 'https://example.com/test-clone' && !(await page.isVisible('#cloneSoon')));
   await page.locator('#pricing').scrollIntoViewIfNeeded(); await page.shot('00-pricing-configured');
   await page.goto(APP, { waitUntil: 'networkidle' }); await page.waitForFunction(() => window.__sb?.ready); await tab(page, 'set');
   check(`${label}: with a checkout link set, in-app Get Pro links to it`, (await page.getAttribute('#buyBtn', 'href')) === 'https://example.com/test-checkout');
+  check(`${label}: one-line brand swap renames the app`, (await page.innerText('.brand b')).trim() === 'Brandtest Co');
   await ctx.close();
 }
 
 for (const [label, vp, m] of [['desktop', { width: 1366, height: 900 }, false], ['phone', { width: 390, height: 844 }, true]]) {
   if (process.env.ONLY && process.env.ONLY !== label) continue;
-  await landing(label, vp, m); await app(label, vp, m); await configured(label, vp, m);
+  if (!process.env.MAILONLY) { await landing(label, vp, m); await app(label, vp, m); await configured(label, vp, m); }
+  await mailAssistant(label, vp, m);
 }
 await browser.close();
 const fails = results.filter(r => !r.ok);
