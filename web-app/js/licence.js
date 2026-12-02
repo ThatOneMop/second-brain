@@ -70,7 +70,8 @@ export const CLONE_TRIAL_DAYS = 14;
 export function cloneStatus(settings = {}, now = new Date()) {
   const lic = settings.cloneLicence;
   if (lic && lic.plan === 'clone' && lic.expires) {
-    const end = new Date(lic.expires + (lic.expires.length === 10 ? 'T23:59:59' : '')), daysLeft = Math.floor((end - now) / 864e5);
+    const [y, m, d] = lic.expires.slice(0, 10).split('-').map(Number), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const daysLeft = Math.round((new Date(y, m - 1, d) - today) / 864e5);   // calendar days in the device's own time zone; valid through the end date
     if (daysLeft < 0) return { state: 'expired', daysLeft: 0, expires: lic.expires };
     return { state: daysLeft <= 30 ? 'renew-soon' : 'active', daysLeft, expires: lic.expires };
   }

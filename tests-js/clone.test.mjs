@@ -87,7 +87,7 @@ test('AI clone (Pro, mocked): prompt says self-only, copy-only, built from own s
 test('My Clone yearly licence: signed key with an expiry, trial, renewal reminder, separate from Pro', async () => {
   const L = await import('../web-app/js/licence.js');
   const { privateJwk, publicJwk } = await L.generateKeyPair();
-  const now = new Date('2026-12-03T09:00:00+11:00');
+  const now = new Date('2026-12-03T12:00:00Z');
   const k = await L.issueKey(privateJwk, { plan: 'clone', expires: '2027-12-03' });
   const v = await L.verifyKey(k, publicJwk, now);
   assert.equal(v.ok, true); assert.equal(v.plan, 'clone'); assert.equal(v.expires, '2027-12-03');
