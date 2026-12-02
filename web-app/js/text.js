@@ -30,7 +30,9 @@ export function cleanMd(t) {
 
 export function sentences(text) {
   const t = cleanMd(text).replace(/[ \t]+/g, ' ');
-  return t.split(/(?<=[.!?])\s+(?=[A-Z0-9"'(])|\n+/).map(s => s.trim().replace(/^[-*#|>\s]+/, '').replace(/^[0-9a-f]{12,}\s+(?:assistant|user)\s*:\s*/i, '').replace(/\s*\|\s*$/, '')).filter(s => s.length >= 15 && s.length <= 450);
+  // a short line (a bullet, a chat turn) stays whole so it keeps its subject; long lines split into sentences; headings are skipped
+  const parts = t.split(/\n+/).filter(l => !/^\s*#{1,6}\s/.test(l)).flatMap(l => l.length <= 240 ? [l] : l.split(/(?<=[.!?])\s+(?=[A-Z0-9"'(])/));
+  return parts.map(s => s.trim().replace(/^[-*#|>\s]+/, '').replace(/^[0-9a-f]{12,}\s+(?:assistant|user)\s*:\s*/i, '').replace(/\s*\|\s*$/, '')).filter(s => s.length >= 15 && s.length <= 450);
 }
 
 export function chunk(text, size = 900) {

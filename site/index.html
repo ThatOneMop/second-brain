@@ -51,12 +51,16 @@
   <p class="sub">Built on the PARA method (Projects, Areas, Resources, Archive) so your brain stays tidy without you filing anything.</p>
   <div class="grid">
     <div class="card"><div class="ic" aria-hidden="true">💬</div><h3>Answers with sources</h3><p>Every answer cites the notes it came from. Tap a [1] to read the original.</p></div>
-    <div class="card"><div class="ic" aria-hidden="true">☀️</div><h3>Daily briefing</h3><p>Open tasks, dates coming up and decisions you've made, pulled from all your chats.</p></div>
+    <div class="card"><div class="ic" aria-hidden="true">🧠</div><h3>Understands what you mean</h3><p>New in v0.4: smart search runs a small AI model on your device, so "who helps me with corners?" finds your coach even when the words don't match. No AI key, works offline.</p></div>
+    <div class="card"><div class="ic" aria-hidden="true">✅</div><h3>To-dos with due dates</h3><p>Pulls "by Friday", "next week" and "due 12/3" out of your chats into one list — overdue, today, this week. Tick them off, add your own, get a reminder.</p></div>
+    <div class="card"><div class="ic" aria-hidden="true">📋</div><h3>Status board</h3><p>One card per area of your life: what needs attention, what's next, the last decision and what's gone quiet.</p></div>
+    <div class="card"><div class="ic" aria-hidden="true">☀️</div><h3>Daily briefing + what changed</h3><p>Coming up, decisions, and "since you were last here": new notes, new to-dos, what became overdue and what you finished.</p></div>
     <div class="card"><div class="ic" aria-hidden="true">🗂️</div><h3>Auto-sorted library</h3><p>Notes are sorted into your areas and PARA automatically. Tag, re-file and see related notes.</p></div>
     <div class="card"><div class="ic" aria-hidden="true">🔒</div><h3>Private by design</h3><p>Everything is stored in your browser. There is no server and no account. Back up to a file — encrypted if you like.</p></div>
-    <div class="card"><div class="ic" aria-hidden="true">📱</div><h3>Install on any device</h3><p>Add it to your home screen on iPhone or Android, or install it on your computer. Works with no internet.</p></div>
+    <div class="card"><div class="ic" aria-hidden="true">📱</div><h3>Phone, computer or desktop app</h3><p>Add it to your home screen on iPhone or Android, install it from your browser, or download the desktop app for Windows, Mac or Linux. Works with no internet.</p></div>
     <div class="card"><div class="ic" aria-hidden="true">✨</div><h3>Optional AI</h3><p>The built-in offline brain is free. Pro can use free local AI (Ollama) or your own OpenRouter key for written answers.</p></div>
   </div>
+  <img class="shot board" src="img/desktop-board.png" alt="The status board: one card per area showing what needs attention, the next to-do and the last decision" width="1366" height="900" loading="lazy">
 </div></section>
 
 <section id="pricing"><div class="wrap">
@@ -67,7 +71,7 @@
       <h3>Free</h3>
       <p class="price">A$0 <small>forever</small></p>
       <ul>
-        <li>Import from every supported app</li><li>Offline brain with sources</li><li>Today briefing, Library, PARA, tags</li><li>Related notes, typo-tolerant search</li><li>Backup, restore and Markdown export</li><li>Up to 1,000 notes</li>
+        <li>Import from every supported app</li><li>Offline brain with sources</li><li>Smart search on your device (understands meaning)</li><li>To-dos with due dates, reminders, status board</li><li>Today briefing, "what changed", Library, PARA, tags</li><li>Desktop app for Windows, Mac and Linux</li><li>Backup, restore and Markdown export</li><li>Up to 1,000 notes</li>
       </ul>
       <a class="btn ghost" href="app/">Open the app</a>
     </div>
@@ -76,7 +80,7 @@
       <h3>Pro <span id="proSoon" class="soon hidden">Coming soon</span></h3>
       <p class="price"><span data-price>A$29</span> <small data-price-note>one-off</small></p>
       <ul>
-        <li>Everything in Free</li><li>Unlimited notes</li><li>AI brain — Ollama (free, local) or your own OpenRouter key</li><li>Weekly review: what changed, what's next, projects going quiet</li><li>Password-encrypted backups</li><li>Accent colours</li><li>Supports an independent developer</li>
+        <li>Everything in Free</li><li>Unlimited notes</li><li>AI brain — Ollama (free, local) or your own OpenRouter key</li><li>Weekly digest: what changed, what's next, projects going quiet — copy, download or print</li><li>Calendar export of your to-dos (.ics with reminders)</li><li>Password-encrypted backups</li><li>Accent colours</li><li>Supports an independent developer</li>
       </ul>
       <a class="btn" id="buyPro" href="#pricing" aria-disabled="true">Get notified</a>
       <p class="fine" id="buyNote"></p>
@@ -90,7 +94,8 @@
   <details><summary>Is my data really private?</summary><p>Yes. The app runs entirely in your browser and stores your notes in your browser's own storage. Nothing you import is sent to us — there is no "us" server. If you switch on OpenRouter (Pro), your question and the matching notes are sent to OpenRouter to write the answer; the offline brain and Ollama keep everything on your device.</p></details>
   <details><summary>Do I need to pay for AI?</summary><p>No. The offline brain finds and quotes the right parts of your notes for free. Pro adds written AI answers using Ollama (free, runs on your computer) or OpenRouter (you pay OpenRouter for what you use).</p></details>
   <details><summary>How do I move to my phone?</summary><p>Settings → Download backup on one device, then Settings → Restore backup on the other. Each device keeps its own private copy.</p></details>
-  <details><summary>Which formats are tested?</summary><p>ChatGPT, Claude, Grok Bot agents, Markdown, text, HTML, CSV and JSON are supported. Gemini, Grok, Grok on X, Copilot, Perplexity and Meta AI importers are built from each platform's published format and are marked "unverified" until tested with more real exports — anything unrecognised still goes through the catch-all importer.</p></details>
+  <details><summary>Which formats are tested?</summary><p>ChatGPT (including edited and regenerated branches), Claude (chats and projects), Gemini (Google Takeout, HTML or JSON), Grok, Grok Bot agents, Markdown, text, HTML, CSV and JSON. Each importer is tested with example files shaped like that app's current export, including very large exports (they're read in pieces, so a 500 MB file is fine). Apps change their formats, so Gemini, Grok, Copilot, Perplexity and Meta AI are still marked "unverified" until more real exports are tried — anything unrecognised goes through the catch-all importer, and the app tells you clearly if a file is damaged or cut off.</p></details>
+  <details><summary>Is there a desktop app?</summary><p>Yes — <a href="https://github.com/ThatOneMop/second-brain/releases/latest">download it from GitHub</a> for Windows, Mac (Apple silicon or Intel) or Linux. It's the same app, running on your computer with no internet. It isn't code-signed yet (that costs money every year), so the first time Windows says "Windows protected your PC" (click More info → Run anyway) and a Mac asks you to allow it in System Settings → Privacy &amp; Security → Open Anyway. The desktop app keeps its own notes, separate from the website — move them with Backup and Restore.</p></details>
   <details><summary>What happens if I stop paying?</summary><p>There is nothing to stop — Pro is a one-off purchase. If you ever remove Pro, all your notes stay; only the Pro extras switch off.</p></details>
   <details><summary>Who makes this?</summary><p>Second Brain is a hobby project by an independent developer in Australia. The code is open source on GitHub. It hasn't been reviewed by a lawyer or a security auditor — see the <a href="privacy.html">privacy policy</a> and <a href="terms.html">terms</a>.</p></details>
 </div></section>

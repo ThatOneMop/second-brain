@@ -1,3 +1,6 @@
+---
+date: 2026-10-28
+---
 # Example: School term plan
 EXAMPLE DATA.
 - TODO: finish the science poster about volcanoes

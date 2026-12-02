@@ -10,7 +10,7 @@ const DATE_RES = [
   [new RegExp(`\\b${MRX}\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(20\\d\\d)\\b`, 'gi'), 'mdy'],
   [/\b(20\d\d)-(\d\d)-(\d\d)\b/g, 'iso'],
 ];
-const TASK_RES = [/^\s*[-*]\s*\[ \]\s*(.+)$/, /^\s*(?:[-*]\s*)?(?:\*\*)?(?:TODO|To do|Next action|Next step)s?(?:\*\*)?\s*[:\-]\s*(.+)$/i];
+const TASK_RES = [/^\s*[-*]\s*\[ \]\s*(.+)$/, /^\s*(?:[-*]\s*)?(?:\*\*)?(?:TODO|To do|To-do|Next action|Next step|Remember|Reminder|Don't forget)s?(?:\*\*)?\s*[:\-]\s*(.+)$/i];
 const DONE = /\b(done|complete|completed|closed|cancelled|canceled|superseded)\b/i;
 const DECISION = /^\s*[-*]?\s*(?:\*\*)?(Decision|Decided|Agreed|Rule|We will|I decided|[A-Z][a-z]+ wants|[A-Z][a-z]+ approved)\b(?:\*\*)?\s*[:\-]\s*(.{12,})$/i;
 const SKIP_DATE = /\b(export(ed)?|snapshot|as of|asked|saved|written|updated|generated)\b/i;

@@ -6,7 +6,9 @@ One app that reads your chats from **ChatGPT, Claude, Gemini, Grok, Copilot, Per
 
 - 🔒 **Private:** your data stays **on your device** (in the browser's storage). The website is just the app — nothing you import is uploaded anywhere. No account.
 - 🆓 **Free:** the built-in "offline brain" needs no AI and no internet. Optional smarter answers with free local AI (Ollama) or OpenRouter (paid credits).
-- 📱 **Phone + computer:** install it like an app, works offline.
+- 🧠 **Smart search (new in v0.4):** a small AI model runs **on your device** (7.6 MB, downloaded once, then offline), so fuzzy questions like *"who helps me with corners?"* find the right note even when the words don't match. No AI key needed.
+- ✅ **Chief of Staff:** to-dos with due dates pulled from your chats ("by Friday", "next week", "due 12/3"), reminders, a **status board** per area, "what changed since last time", and a weekly digest.
+- 📱 **Phone + computer:** install it like an app, works offline — or use the **desktop app** for Windows, Mac and Linux.
 - ⭐ **Free or Pro:** everything core is free (up to 1,000 notes). **Pro** (A$29 one-off, *coming soon*) adds unlimited notes, the AI brain, a weekly review, encrypted backups and colour themes. See [Free vs Pro](#free-vs-pro).
 
 ---
@@ -21,15 +23,16 @@ One app that reads your chats from **ChatGPT, Claude, Gemini, Grok, Copilot, Per
 
 Tap **Try example data** to see it working with made-up notes, or **Import my data**.
 
-**Offline download (no website needed):** download `SecondBrain-v0.3-*.zip` from the [releases page](https://github.com/ThatOneMop/second-brain/releases/latest), unzip it, then:
+**Desktop app (no website needed, nothing to install):** download yours from the [releases page](https://github.com/ThatOneMop/second-brain/releases/latest), unzip it, then:
 
-| Computer | Do this |
-|---|---|
-| Windows | Double-click **`start-windows.bat`** (needs Python 3.10+ from <https://www.python.org/downloads/> — tick **"Add Python to PATH"**) |
-| Mac | Double-click **`start-mac.command`** (first time: right-click → Open; needs Python 3.10+) |
-| Linux | Run `./SecondBrain-linux-x64` (no Python needed) or `./start-linux.sh` |
+| Computer | Download | Do this |
+|---|---|---|
+| Windows 10/11 | `SecondBrain-0.4.0-windows-amd64.zip` (`-arm64` for ARM laptops) | Double-click **`SecondBrain.exe`**. First time: "Windows protected your PC" → **More info → Run anyway** (the app isn't code-signed yet). |
+| Mac (M1–M4) | `SecondBrain-0.4.0-mac-apple-silicon.zip` | Double-click **Second Brain.app**. First time macOS blocks it → **System Settings → Privacy & Security → Open Anyway** (not notarised by Apple yet). |
+| Mac (Intel) | `SecondBrain-0.4.0-mac-intel.zip` | Same as above. |
+| Linux | `SecondBrain-0.4.0-linux-amd64.tar.gz` (or `-arm64`) | `./second-brain` |
 
-Your browser opens the same app at <http://127.0.0.1:8765>. (The older server-based screen is still at `/classic/`.)
+It opens the app in its own window (Edge/Chrome) at <http://127.0.0.1:8765>, the same address as the older Python launcher, so notes you already had there stay. Quit by closing the black window or **Settings → Quit the desktop app**. Check downloads against `SHA256SUMS.txt` if you like. (The older Python version is still in the source code: `python3 run_app.py`.)
 
 ## 2. Add your data
 
@@ -86,7 +89,8 @@ Open **📥 Import** and choose (or drag in) your export files — zips are fine
 
 Type in the 💬 **Ask** box, e.g. *"What's the status of my game?"*, *"Who is Coach Riley?"*, *"What should I do next?"*, *"What is coming up?"*, *"What did I decide recently?"*, *"Summary of Swim"*. Tap a **[1]** to open the source note. Use the area dropdown to search only one area.
 
-- ☀️ **Today** — your daily briefing: open tasks (`- [ ]`, `TODO:`, `Next steps:`), dates coming up, decisions and rules, and a card per area.
+- ☀️ **Today** — your daily briefing: **what changed since last time**, **to-dos grouped by due date** (overdue, today, next 7 days, later) with tick boxes, an "add a to-do" box (*"Email coach by Friday"* gets a due date), 🔔 reminders, dates coming up, decisions and rules. To-dos come from `- [ ]`, `TODO:`, `Next steps:`, `Remember:`, "I need to…" lines in your notes and chats; due dates are worked out from when that note was written.
+- 📋 **Board** — one card per area: needs attention (something overdue) / active / quiet, what's next, the latest decision, and a "Catch me up" button.
 - 📚 **Library** — every note, filtered by PARA, area or `#tag`. Open a note to change its area, PARA or tags, or delete it.
 - ⚙️ **Settings** — your name and "about me" (helps answers), your own area words (e.g. `Game Dev: rocket kart`), AI brain, backup.
 
@@ -129,10 +133,14 @@ pyinstaller --onefile --name SecondBrain --add-data "web:web" --add-data "web-ap
 |---|---|---|
 | Import from every app, offline brain with sources, Today, Library, PARA, tags | ✅ | ✅ |
 | Typo-tolerant search, related notes, key-point summaries | ✅ | ✅ |
+| Smart search on your device (understands meaning) | ✅ | ✅ |
+| To-dos with due dates, reminders, status board, "what changed" | ✅ | ✅ |
+| Desktop app (Windows, Mac, Linux) | ✅ | ✅ |
 | Backup, restore, Markdown export, dark/light theme | ✅ | ✅ |
 | Notes | up to 1,000 | unlimited |
 | AI brain (Ollama local, or your own OpenRouter key) | — | ✅ |
-| Weekly review (what changed, decisions, quiet projects) | — | ✅ |
+| Weekly digest (what changed, what's next, quiet projects) — copy, download, print | — | ✅ |
+| Calendar export of to-dos (`.ics` with reminders) | — | ✅ |
 | Encrypted backups (AES-256, password) | — | ✅ (restoring is always free) |
 | Colour accents | — | ✅ |
 
@@ -147,3 +155,7 @@ pricing page shows "Coming soon" until the payment link is set up (see `PARENT-S
 - Tests: `npm test` (Node unit tests), `python3 -m unittest discover -s tests`, and
   `node tools/e2e.mjs <siteUrl> <shotDir>` (headless Chrome, desktop + phone, with axe accessibility checks).
 - Licence keys: `node tools/licence.mjs keygen|issue|verify` (the private signing key is never committed).
+- Smart search: `web-app/js/embed.js` runs [potion-base-8M](https://huggingface.co/minishlab/potion-base-8M) (MIT, model2vec static embeddings, converted to int8 by `tools/convert-model.py`) with an exact WordPiece tokenizer; `search.js` fuses BM25 and cosine (reciprocal rank fusion). `node tools/eval-search.mjs` scores it on example questions.
+- Importers stream big files (`stream.js`: zip64 reader + streaming JSON splitter) inside a Web Worker (`import-worker.js`).
+- Desktop apps: `bash tools/build-desktop.sh 0.4.0` cross-builds Windows/Mac/Linux from any computer with Go (`desktop/main.go` serves the app on 127.0.0.1 only).
+- Tests: `npm test` (39 Node unit tests), 32 Python tests, ~180 headless-Chrome end-to-end checks (desktop 1366x900 + phone 390x844, with axe).

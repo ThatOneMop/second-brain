@@ -15,6 +15,7 @@ async function shot(vp, mobile, name, tabName, q) {
   await page.waitForFunction(() => window.__sb?.ready);
   await page.click('#loadDemo');
   await page.waitForFunction(() => window.__sb.store.docs.length > 5);
+  await page.waitForFunction(() => window.__sb.sem?.state === 'ready', null, { timeout: 60000 }).catch(() => {});
   await page.waitForTimeout(500);
   await page.click(`#tabs button[data-tab=${tabName}]`);
   if (q) { await page.fill('#q', q); await page.press('#q', 'Enter');
@@ -24,6 +25,7 @@ async function shot(vp, mobile, name, tabName, q) {
   await page.screenshot({ path: join(OUT, name) });
   await ctx.close();
 }
-await shot({ width: 1366, height: 900 }, false, 'desktop-ask.png', 'ask', 'What did I decide recently?');
+await shot({ width: 1366, height: 900 }, false, 'desktop-ask.png', 'ask', 'who helps me with corners?');
+await shot({ width: 1366, height: 900 }, false, 'desktop-board.png', 'board');
 await shot({ width: 390, height: 844 }, true, 'phone-today.png', 'today');
 await browser.close();

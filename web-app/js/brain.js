@@ -2,6 +2,7 @@
 import { terms, sentences, stem, cleanMd, tokens } from './text.js';
 import { SYN } from './search.js';
 import { classify, BASE_AREAS } from './areas.js';
+import { cosine } from './embed.js';
 
 const INTENTS = [
   [/\b(next|todo|to do|should i|need to|plan)\b/i, /\b(TODO|next|need to|should|to do)\b/i],
@@ -43,6 +44,9 @@ export function scoreSentence(s, wts, boosts = []) {
 }
 
 const cite = (hits) => hits.map((h, i) => ({ n: i + 1, id: h.id, title: h.title, source: h.source, area: h.area, snippet: (h.body || h.text || '').slice(0, 280) }));
+const SPEAKER = /^(?:[A-Z][\w ]{0,24}:\s+)+(?:Example:\s*)?/;
+export let SENT_COS = 0.3, SENT_W = 3;
+export const tuneSentences = (c, w) => { SENT_COS = c; SENT_W = w; };
 const NONE = "I couldn't find anything about that in your second brain yet. Try importing more data, or use different words.";
 
 export function extractive(question, hits, index, areas = BASE_AREAS, maxSents = 6, owner = '') {
@@ -51,16 +55,20 @@ export function extractive(question, hits, index, areas = BASE_AREAS, maxSents =
   const total = [...wts.values()].reduce((a, b) => a + b.idf, 0) || 1;
   const boosts = INTENTS.filter(([a]) => a.test(question)).map(([, b]) => b);
   const qArea = classify(question, '', areas);
+  const qv = index?.emb ? index.emb.encode(question) : null;
   const scored = [];
-  hits.forEach((h, i) => sentences(h.body).forEach((s, j) => {
-    if (s.split(/\s+/).length < 6) return;
+  hits.forEach((h, i) => { let carry = 0, left = 0; sentences(h.body).forEach((s, j) => {
+    const ask = /\?\s*$/.test(s) || /^(me|user|question|q)\s*:/i.test(s);
+    if (!ask && s.split(/\s+/).length < (qv ? 4 : 6)) return;
     let sc = scoreSentence(s, wts, boosts);
-    if (/\?\s*$/.test(s) || /^(me|user|question|q)\s*:/i.test(s)) return;   // your own questions are not answers
+    if (qv) sc += total * Math.max(0, cosine(qv, index.emb.encode(s.replace(SPEAKER, ''))) - SENT_COS) * SENT_W;   // meaning, not just shared words
+    if (ask) { if (sc >= 0.4 * total) { carry = sc; left = 2; } return; }   // your own questions are not answers, but the reply after a matching question is
+    if (left > 0) { sc = Math.max(sc, carry * (left === 2 ? 0.9 : 0.6)); left--; }
     if (sc < 0.4 * total) return;
     if (qArea !== 'Other' && (h.area === qArea || classify(s, '', areas) === qArea)) sc *= 1.35;
     if (/\b(my|i|me)\b/i.test(question) && (owner && new RegExp(`\\b${owner}\\b`, 'i').test(s) || /^(my|i|i'm|i am)\b/i.test(s))) sc += 1.5;
     scored.push([sc - i * 0.25 - j * 0.01, i, s]);
-  }));
+  }); });
   scored.sort((a, b) => b[0] - a[0]);
   const picked = [], seen = new Set();
   for (const [, i, s] of scored) {
@@ -116,7 +124,7 @@ export function taskAnswer(question, brief, docsById, area) {
   if (topic.length) items = items.filter(t => { const s = new Set(terms(t.text + ' ' + t.title + ' ' + t.section)); return topic.some(w => s.has(w)); });
   if (!items.length) return null;
   const order = [], lines = [];
-  for (const t of items.slice(0, 10)) { if (!order.includes(t.id)) order.push(t.id); lines.push(`- ${t.text} [${order.indexOf(t.id) + 1}]`); }
+  for (const t of items.slice(0, 10)) { if (!order.includes(t.id)) order.push(t.id); lines.push(`- ${t.text}${t.due && t.when ? ` (${t.bucket === 'overdue' ? 'overdue — ' : ''}${t.when})` : ''} [${order.indexOf(t.id) + 1}]`); }
   const cites = order.map((id, n) => { const d = docsById.get(id); return { n: n + 1, id, title: d.title, source: d.source, area: d.area, snippet: d.text.slice(0, 280) }; });
   return { answer: `Your open tasks${topic.length ? '' : ''}:\n` + lines.join('\n'), citations: cites };
 }

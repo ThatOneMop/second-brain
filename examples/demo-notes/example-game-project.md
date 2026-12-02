@@ -1,3 +1,6 @@
+---
+date: 2026-11-25
+---
 # Example: Rocket Kart game project
 EXAMPLE DATA.
 - Status: the driving prototype works and 40 tests pass. Not on phones yet.

@@ -1,9 +1,9 @@
 // PARA-style areas by keyword score, plus a PARA bucket guess.
 export const BASE_AREAS = {
-  'Game Dev': ['game', 'unity', 'godot', 'three.js', 'blender', 'quest', 'level', 'npc', 'hud', 'playtest', 'sprite', 'shader', 'passthrough', 'multiplayer', 'map', 'district'],
-  'Moto': ['moto', 'mx', 'enduro', 'ktm', 'husqvarna', 'supercross', 'motocross', 'motogp', 'wsbk', 'aorc', 'ausx', 'ausmx', 'track', 'dirt bike', '85sx', 'shorts', 'rider'],
-  'Swim': ['swim', 'backstroke', 'freestyle', 'open water', 'pool', 'lap', 'nationals', 'meet', 'butterfly', 'breaststroke', 'coach', 'taper'],
-  'School': ['school', 'year 7', 'maths', 'math', 'exam', 'homework', 'assignment', 'teacher', 'science', 'english', 'test prep'],
+  'Game Dev': ['game', 'unity', 'godot', 'three.js', 'blender', 'quest', 'level', 'npc', 'hud', 'playtest', 'sprite', 'shader', 'passthrough', 'multiplayer', 'map', 'district', 'bug', 'bugs', 'rocket kart'],
+  'Moto': ['moto', 'mx', 'enduro', 'ktm', 'husqvarna', 'supercross', 'motocross', 'motogp', 'wsbk', 'aorc', 'ausx', 'ausmx', 'track', 'dirt bike', '85sx', 'shorts', 'rider', 'bike', 'riding', 'ride', 'trailer', 'riding coach'],
+  'Swim': ['swim', 'backstroke', 'freestyle', 'open water', 'pool', 'lap', 'nationals', 'meet', 'butterfly', 'breaststroke', 'swim coach', 'taper', 'goggles', 'race cap'],
+  'School': ['school', 'year 7', 'maths', 'math', 'exam', 'homework', 'assignment', 'teacher', 'science', 'english', 'test prep', 'poster', 'project due'],
   'Fitness': ['calisthenics', 'pull-up', 'push-up', 'plank', 'workout', 'strength', 'fitness', 'training plan', 'trx'],
   'Mech Arena': ['mech arena', 'mech', 'loadout', 'pilot', 'a-coins'],
   'Side Hustles': ['side hustle', 'business', 'mushroom', 'website', 'income', 'sell', 'customers', 'profit', 'etsy'],

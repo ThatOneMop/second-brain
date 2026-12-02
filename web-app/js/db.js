@@ -56,23 +56,34 @@ export class Store {
   async addDocs(newDocs, { limit = Infinity } = {}) {
     const have = new Set(this.docs.map(d => d.hash));
     const areas = this.areas(), now = new Date().toISOString();
-    const add = []; let overLimit = 0;
+    const add = [], updated = []; let overLimit = 0;
+    const byExt = new Map(this.docs.filter(d => d.extId).map(d => [d.extId, d]));
     for (const d of newDocs) {
       const h = d.hash || hash((d.source || '') + '\0' + (d.title || '') + '\0' + (d.text || ''));
       if (have.has(h)) continue;
+      const old = d.extId && !d._restored ? byExt.get(d.extId) : null;
+      if (old) {   // the same chat from a newer export: update it in place (keeps your area, tags and pin)
+        if ((d.text || '').length < (old.text || '').length * 0.5) continue;   // looks like an older/partial copy
+        have.add(h); Object.assign(old, { hash: h, title: d.title || old.title, text: d.text || '', updated: d.updated || '', created: old.created || d.created || '' });
+        updated.push(old); continue;
+      }
       if (add.length >= limit) { overLimit++; continue; }
       have.add(h);
       const doc = { id: d.id && d._restored ? d.id : h, hash: h, title: d.title || 'Untitled', source: d.source || 'Notes', path: d.path || '', created: d.created || '', added: d.added || now, text: d.text || '',
+        ...(d.extId ? { extId: d.extId } : {}), ...(d.updated ? { updated: d.updated } : {}),
         area: d.area || classify(d.text, (d.title || '') + ' ' + (d.path || ''), areas), tags: d.tags || [], para: d.para || null, pinned: !!d.pinned };
       if (!doc.para) doc.para = guessPara(doc);
+      if (doc.extId) byExt.set(doc.extId, doc);
       add.push(doc);
     }
-    await this.b.putDocs(add);
+    if (add.length || updated.length) await this.b.putDocs([...add, ...updated]);
     this.docs.push(...add);
-    return { added: add.length, duplicates: newDocs.length - add.length - overLimit, overLimit, docs: add };
+    return { added: add.length, updated: updated.length, duplicates: newDocs.length - add.length - updated.length - overLimit, overLimit, docs: add, changed: updated };
   }
   async updateDoc(id, patch) { const d = this.docs.find(x => x.id === id); if (!d) return null; Object.assign(d, patch); await this.b.putDocs([d]); return d; }
   async deleteDoc(id) { this.docs = this.docs.filter(d => d.id !== id); await this.b.deleteDoc(id); }
+  async getKV(k) { return this.b.get(k); }
+  async setKV(k, v) { return this.b.set(k, v); }
   async saveSettings(patch) { Object.assign(this.settings, patch); await this.b.set('settings', this.settings); return this.settings; }
   async wipe() { const licence = this.settings.licence; await this.b.clear(); this.docs = []; this.settings = { ...DEFAULT_SETTINGS }; if (licence) await this.saveSettings({ licence }); }   // keeps your Pro key
   async reclassify() { const a = this.areas(); for (const d of this.docs) if (!d.areaLocked) d.area = classify(d.text, d.title + ' ' + d.path, a); await this.b.putDocs(this.docs); }

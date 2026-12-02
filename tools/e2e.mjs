@@ -3,7 +3,7 @@
 //   siteUrl = the site root (landing page); the app is at <siteUrl>app/.  Use --app-only <appUrl> to test just the app.
 //   SB_SIGNING_KEY=<private key file> enables the Pro tests (keys are issued with the real signing key; never commit it).
 import { createRequire } from 'node:module';
-import { readdirSync, readFileSync, mkdirSync } from 'node:fs';
+import { readdirSync, readFileSync, mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 const require = createRequire('/workspace/second-brain-tools-node/');
 const { chromium } = require('playwright-core');
@@ -96,7 +96,7 @@ async function app(label, vp, mobile) {
   check(`${label}: picked apps' guides open first`, /ChatGPT|Claude/.test(await page.locator('#howto details[open] summary').first().innerText()));
 
   // import every fixture through the file input
-  const files = [...readdirSync(FX).filter(f => !f.endsWith('.md') || f.startsWith('perplexity')).map(f => join(FX, f)), ...readdirSync(DEMO).map(f => join(DEMO, f))];
+  const files = [...readdirSync(FX).filter(f => statSync(join(FX, f)).isFile() && (!f.endsWith('.md') || f.startsWith('perplexity'))).map(f => join(FX, f)), ...readdirSync(DEMO).map(f => join(DEMO, f))];
   await page.setInputFiles('#files', files);
   await page.waitForFunction(() => /Added \d+ notes/.test(document.querySelector('#progress').textContent), null, { timeout: 20000 });
   const prog = await page.innerText('#progress'), rep = await page.innerText('#report');
@@ -106,11 +106,30 @@ async function app(label, vp, mobile) {
   await page.shot('02-import');
   await page.axe('import');
 
+  // v0.4: realistic exports (ChatGPT tree with branches, Claude, Grok zips, Gemini Takeout HTML) through the import worker, plus a broken file
+  const RX = join(FX, 'realistic');
+  const n0 = await page.evaluate(() => window.__sb.store.docs.length);
+  await page.setInputFiles('#files', [join(RX, 'chatgpt-export.zip'), join(RX, 'claude-export.zip'), join(RX, 'grok-export.zip'), join(RX, 'Takeout/My Activity/Gemini Apps/MyActivity.html'), join(RX, 'conversations-truncated.json')]);
+  await page.waitForFunction(() => /Added \d+ notes/.test(document.querySelector('#progress').textContent), null, { timeout: 30000 });
+  const n1 = await page.evaluate(() => window.__sb.store.docs.length), rep2 = await page.innerText('#report');
+  check(`${label}: realistic ChatGPT/Claude/Grok/Gemini exports import`, n1 > n0 && /ChatGPT/.test(rep2) && /Claude/.test(rep2) && /Grok/.test(rep2) && /Gemini/.test(rep2), `${n0} -> ${n1}`);
+  check(`${label}: ChatGPT branches: only the kept answer is imported`, await page.evaluate(() => { const d = window.__sb.store.docs.filter(d => d.source === 'ChatGPT').map(d => d.text).join('\n'); return !/OLD BRANCH|older abandoned question/.test(d) && /lava viscosity/.test(d) && /newest branch answer/.test(d); }) );
+  check(`${label}: broken file shows a clear problem message`, await page.locator('#report .problem[role=alert]').count() > 0 && /cut off|incomplete|damaged|broken|ends too early|partly downloaded/i.test(await page.innerText('#report .problem')), (await page.locator('#report .problem').allInnerTexts()).join(' | ').slice(0, 200));
+  await page.setInputFiles('#files', [join(RX, 'chatgpt-export.zip')]);
+  await page.waitForFunction(() => /Added \d+ notes/.test(document.querySelector('#progress').textContent) && !/Reading/.test(document.querySelector('#progress').textContent), null, { timeout: 30000 });
+  check(`${label}: re-importing the same export adds no duplicates`, (await page.evaluate(() => window.__sb.store.docs.length)) === n1 && /Added 0 notes/.test(await page.innerText('#progress')), await page.innerText('#progress'));
+  await page.shot('02b-import-realistic');
+
+  // v0.4: on-device smart search (model download + cache)
+  const semOk = await page.waitForFunction(() => window.__sb.sem?.state === 'ready', null, { timeout: 60000 }).then(() => true).catch(() => false);
+  check(`${label}: smart search model loads on-device`, semOk, await page.evaluate(() => JSON.stringify(window.__sb.sem)));
+
   // ask
   await tab(page, 'ask');
   let a = await askQ(page, 'What are my swim events?');
   check(`${label}: ask swim events`, /butterfly|backstroke/i.test(a) && /Sources/.test(a) && !/Me: What/.test(a));
   a = await askQ(page, 'Who is Coach Riley?'); check(`${label}: who-is`, /riding coach/i.test(a));
+  a = await askQ(page, "who's my teacher for experiments"); check(`${label}: smart search: fuzzy who-question without shared words`, /Patel/i.test(a) && /smart search/.test(a), a.replace(/\n/g, ' ').slice(0, 160));
   a = await askQ(page, 'swmi trainng'); check(`${label}: typo tolerant search`, /similar words/.test(a) && /swim/i.test(a), a.split('\n').slice(-3).join(' '));
   a = await askQ(page, 'Summary of Moto'); check(`${label}: area summary with key points`, /Key points/.test(a));
   a = await askQ(page, 'What should I do next?'); check(`${label}: next tasks`, /air filter|second track/i.test(a));
@@ -132,9 +151,24 @@ async function app(label, vp, mobile) {
   // today
   await tab(page, 'today');
   check(`${label}: briefing tasks`, +(await page.innerText('#ntasks')) > 0);
+  check(`${label}: to-dos grouped by due date (overdue/today/this week)`, await page.locator('#todoGroups .todo').count() > 3 && /Overdue|Today|This week/.test(await page.innerText('#todoGroups')));
+  const firstT = page.locator('#todoGroups .todo input[type=checkbox]').first(); const tid = await firstT.getAttribute('data-tid');
+  await firstT.check(); await page.waitForTimeout(300);
+  await page.fill('#todoText', 'Pack the race bag by Friday'); await page.press('#todoText', 'Enter'); await page.waitForTimeout(400);
+  check(`${label}: add a to-do with a due date`, /Pack the race bag/.test(await page.innerText('#todoGroups')));
+  check(`${label}: Calendar (.ics) export is Pro`, await page.isVisible('#icsBtn .pro-lock') || /PRO/.test(await page.innerText('#icsBtn')));
+  await page.evaluate(async () => { await window.__sb.store.setKV('lastSeen', { at: Date.now() - 864e5 * 8, docIds: [], tasks: [], overdue: [], decisions: [] }); });
   check(`${label}: weekly review is Pro (upsell shown)`, /PRO/.test(await page.innerText('#weekly')) && await page.isVisible('#weekly [data-go=set]'));
   await page.shot('04-today');
   await page.axe('today');
+
+  // v0.4: area status board
+  await tab(page, 'board');
+  check(`${label}: area board shows status cards`, await page.locator('#boardGrid .bcard').count() >= 3 && /needs attention|active|quiet/i.test(await page.innerText('#boardGrid')));
+  await page.shot('04b-board');
+  await page.axe('board');
+  await page.locator('#boardGrid [data-ask-area]').first().click();
+  check(`${label}: board "ask" jumps to an area summary`, await page.isVisible('#q') && /Key points|Summary/i.test(await page.locator('.msg.bot').last().innerText().catch(() => '')));
 
   // library
   await tab(page, 'lib');
@@ -161,6 +195,8 @@ async function app(label, vp, mobile) {
   await page.waitForFunction(() => /❌/.test(document.querySelector('#licMsg').textContent));
   check(`${label}: bad licence key rejected`, /not valid|doesn't look/.test(await page.innerText('#licMsg')));
   await page.shot('06-settings-free');
+  const desk = await page.isVisible('#deskCard');
+  check(`${label}: desktop-app card ${process.env.DESKTOP ? 'shown in the desktop app' : 'hidden on the website'}`, process.env.DESKTOP ? desk && /v\d/.test(await page.innerText('#deskVer')) : !desk);
   await page.axe('settings');
 
   // backup (free) excludes AI key
@@ -185,6 +221,12 @@ async function app(label, vp, mobile) {
     check(`${label}: Pro: AI 402 falls back offline with a note`, /402/.test(a) && /offline brain/.test(a));
     await tab(page, 'today');
     check(`${label}: Pro: weekly review shows`, /new notes this week/.test(await page.innerText('#weekly')));
+    check(`${label}: Pro: digest copy/download/print buttons`, await page.isVisible('#dgCopy') && await page.isVisible('#dgDown') && await page.isVisible('#dgPrint'));
+    const [dg] = await Promise.all([page.waitForEvent('download'), page.click('#dgDown')]);
+    check(`${label}: Pro: weekly digest downloads as Markdown`, /^# /m.test(readFileSync(await dg.path(), 'utf8')));
+    const [ics] = await Promise.all([page.waitForEvent('download'), page.click('#icsBtn')]);
+    const icsT = readFileSync(await ics.path(), 'utf8');
+    check(`${label}: Pro: calendar export is valid .ics with reminders`, /^BEGIN:VCALENDAR/.test(icsT) && /BEGIN:VEVENT/.test(icsT) && /BEGIN:VALARM/.test(icsT));
     await page.shot('08-today-pro');
     await tab(page, 'set');
     await page.fill('#backupPass', 'correct horse battery');
@@ -212,6 +254,7 @@ async function app(label, vp, mobile) {
   const n = await page.evaluate(() => window.__sb.store.docs.length);
   await page.reload({ waitUntil: 'networkidle' }); await page.waitForFunction(() => window.__sb?.ready);
   check(`${label}: data persists after reload`, (await page.evaluate(() => window.__sb.store.docs.length)) === n, `${n} notes`);
+  if (!SIGN) { await tab(page, 'today'); check(`${label}: ticked to-do stays done after reload`, await page.locator(`#todoGroups input[data-tid="${tid}"]`).isChecked().catch(() => false) || await page.locator(`#todoGroups details input[data-tid="${tid}"]`).count() > 0); }
   if (SIGN) check(`${label}: Pro persists after reload`, await page.isVisible('#proBadge'));
   check(`${label}: service worker registered`, await page.evaluate(async () => { const r = await navigator.serviceWorker?.getRegistration(); return !!(r && (r.active || r.installing || r.waiting)); }));
   await page.waitForTimeout(1500);

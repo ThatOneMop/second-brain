@@ -113,6 +113,15 @@ one-off apps and the price is set accordingly.
   and edit the contact details if you want buyers to email you rather than open a GitHub issue.
 - Australian Consumer Law guarantees apply regardless of the refund policy.
 
+## 7. Desktop apps and code signing (optional, costs money)
+
+The Windows, Mac and Linux desktop apps on the releases page work without any of this. Because
+they are not code-signed, Windows shows "Windows protected your PC" (More info → Run anyway) and
+macOS asks you to allow the app in System Settings → Privacy & Security → Open Anyway.
+Removing those warnings needs an adult to buy a code-signing certificate (Windows, roughly
+A$100–700 a year) and/or join the Apple Developer Program (US$99 a year) and notarise the Mac app.
+Nothing has been bought or signed up for — only do this if you decide it's worth it.
+
 ## Checklist
 
 - [ ] Signing key made on your computer and backed up (never on GitHub)

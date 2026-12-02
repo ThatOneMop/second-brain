@@ -1,3 +1,6 @@
+---
+date: 2026-11-10
+---
 # Example: Dirt bike notes
 EXAMPLE DATA.
 - My bike is an example 85cc motocross bike. Service it every 10 hours.

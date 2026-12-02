@@ -27,7 +27,9 @@ test('text: stemming makes word families match', () => {
   assert.equal(stem('decided'), stem('decide'));
   assert.equal(stem('events'), stem('event'));
   assert.deepEqual(terms('What are my swim events?'), ['swim', 'event']);
-  assert.ok(sentences('Hello there friend. Second sentence is here!').length === 2);
+  assert.equal(sentences('Coach Riley — riding coach. Helps with corners and starts.').length, 1);   // short lines keep their subject
+  assert.equal(sentences('Hello there friend, this is a long line about many things. '.repeat(5) + 'Second sentence is here!').length, 6);
+  assert.equal(sentences('# A heading line\nA normal line with enough words.').length, 1);
 });
 
 test('areas + PARA guess', () => {

@@ -1,0 +1,10 @@
+[{"title":"Example: Rocket Kart physics help","create_time":1795996800,"update_time":1795997400,"conversation_id":"ex-c1","current_node":"n5",
+  "mapping":{
+   "root":{"id":"root","message":null,"parent":null,"children":["n0"]},
+   "n0":{"id":"n0","parent":"root","children":["n1"],"message":{"author":{"role":"system"},"content":{"content_type":"text","parts":[""]},"metadata":{"is_visually_hidden_from_conversation":true}}},
+   "n1":{"id":"n1","parent":"n0","children":["n2","n3"],"message":{"author":{"role":"user"},"content":{"content_type":"text","parts":["Example: my kart slides too much on corners, how do I fix it?"]}}},
+   "n2":{"id":"n2","parent":"n1","children":[],"message":{"author":{"role":"assistant"},"content":{"content_type":"text","parts":["Example (old answer that was regenerated): make the track wider."]}}},
+   "n3":{"id":"n3","parent":"n1","children":["n4"],"message":{"author":{"role":"assistant"},"content":{"content_type":"text","parts":["Example: raise the tyre grip value and add a small downforce that grows with speed, so the kart sticks in fast corners."]}}},
+   "n4":{"id":"n4","parent":"n3","children":["n5"],"message":{"author":{"role":"user"},"content":{"content_type":"multimodal_text","parts":[{"content_type":"image_asset_pointer","asset_pointer":"file-service://example"},"Example: here is a screenshot of the drift, what value should grip be?"]}}},
+   "n5":{"id":"n5","parent":"n4","children":[],"message":{"author":{"role":"assistant"},"content":{"content_type":"text","parts":["Example: start with grip 1.4 and downforce 0.02 times speed, then playtest with a friend."]}}}
+  }}]

@@ -24,6 +24,7 @@
   <nav id="tabs" aria-label="Sections">
     <button data-tab="ask" class="on"><span>💬</span><em>Ask</em></button>
     <button data-tab="today"><span>☀️</span><em>Today</em></button>
+    <button data-tab="board"><span>📋</span><em>Board</em></button>
     <button data-tab="lib"><span>📚</span><em>Library</em></button>
     <button data-tab="imp"><span>📥</span><em>Import</em></button>
     <button data-tab="set"><span>⚙️</span><em>Settings</em></button>
@@ -64,13 +65,25 @@
 
 <section id="today" class="tab" aria-labelledby="hello">
   <h2 id="hello">Today</h2>
-  <div id="glance" class="glance"></div>
+  <div id="changes" class="card changes hidden" aria-labelledby="chH"></div>
+  <div class="card todos">
+    <div class="todohead"><h3 id="todoH">✅ To-dos <span id="ntasks" class="pill"></span></h3>
+      <div class="row-btns tight"><button id="remindBtn" class="ghost small-btn">🔔 Remind me</button><button id="icsBtn" class="ghost small-btn">📆 Add to calendar <span class="lock pro-lock">PRO</span></button></div></div>
+    <form id="todoForm" class="todoform" autocomplete="off"><input id="todoText" placeholder="Add a to-do… e.g. Email coach by Friday" aria-label="New to-do"><button>Add</button></form>
+    <div id="todoGroups"></div>
+  </div>
   <div id="weekly" class="card weekly pro"></div>
-  <div class="grid3">
-    <div class="card"><h3>✅ Open tasks <span id="ntasks" class="pill"></span></h3><ul id="tasks" class="list"></ul></div>
+  <div id="glance" class="glance"></div>
+  <div class="grid3 two">
     <div class="card"><h3>📅 Coming up</h3><ul id="upcoming" class="list"></ul></div>
     <div class="card"><h3>🧭 Decisions &amp; rules</h3><ul id="decisions" class="list"></ul></div>
   </div>
+</section>
+
+<section id="board" class="tab" aria-labelledby="boardH">
+  <h2 id="boardH">Status board <small id="boardSum"></small></h2>
+  <p class="muted small">Every area at a glance: 🟠 needs attention (something overdue) · 🟢 active (notes in the last 2 weeks) · ⚪ quiet.</p>
+  <div id="boardGrid" class="board"></div>
 </section>
 
 <section id="lib" class="tab" aria-label="Library">
@@ -136,6 +149,15 @@
     </div>
     <div class="row-btns"><button id="saveSet">Save</button><button id="testAI" class="ghost">Test brain</button><span id="saved" class="muted"></span></div>
   </div>
+  <div class="card"><h3>🔎 Smart search <span id="semStatus" class="pill"></span></h3>
+    <p class="muted small">Understands meaning, not just matching words — so "who helps me with corners?" finds your coach. Runs on this device: a one-off 7.6 MB download, then works offline. Nothing you type leaves the device.</p>
+    <label class="radio"><input type="checkbox" id="semOn"> <span>Use smart search</span></label>
+    <label class="radio"><input type="checkbox" id="remindOn"> <span>Remind me about to-dos due today (a notification when I open the app)</span></label>
+  </div>
+  <div class="card" id="deskCard" hidden><h3>🖥️ Desktop app <span id="deskVer" class="pill"></span></h3>
+    <p class="muted small">Second Brain is running as an app on this computer. Your notes are saved in this window's storage on this computer only.</p>
+    <div class="row-btns"><button id="deskQuit" class="ghost">Quit the desktop app</button></div>
+  </div>
   <div class="card"><h3>🎨 Appearance</h3>
     <label class="field"><span>Theme</span><select id="theme"><option value="auto">Match my device</option><option value="dark">Dark</option><option value="light">Light</option></select></label>
     <div class="field"><span id="accentLabel">Accent colour <span class="lock pro-lock">PRO</span></span>
@@ -164,7 +186,7 @@
   </div>
   <div class="card danger"><h3>🧹 Start fresh</h3><button id="wipe" class="warn">Delete everything on this device</button></div>
   <footer class="links" id="links"></footer>
-  <p class="muted small center">Second Brain v0.3 · runs fully in your browser · no account</p>
+  <p class="muted small center">Second Brain v0.4 · runs fully in your browser · no account</p>
 </section>
 </main>
 
@@ -184,6 +206,7 @@
     <pre id="mText" tabindex="0"></pre>
   </div>
 </div>
+<div id="printArea" aria-hidden="true"></div>
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 <div id="dropOverlay" class="hidden" aria-hidden="true">Drop to add to your second brain</div>
 <div id="updateBar" class="hidden" role="status"><span>A new version is ready.</span><button id="reloadBtn">Reload</button></div>

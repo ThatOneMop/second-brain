@@ -30,6 +30,10 @@ See RESEARCH.md and PLAN.md.
 - Done: home page with pricing/FAQ, privacy + terms pages; app moved to `/app/` (old installs migrate automatically); 3-step onboarding; dark/light/auto themes; accessibility pass (axe: no serious/critical issues; skip link, focus trap, live regions); drag-and-drop anywhere with a progress bar; typo-tolerant search, related notes, key-point summaries; weekly review; encrypted backups; signed licence keys (ECDSA P-256) checked on-device; Free (1,000 notes) vs Pro gating; update banner.
 - Pro checkout is plug-in ready but **not live**: shows "Coming soon" until an adult adds a payment link (PARENT-SETUP.md).
 
+### v0.4 status (2 Dec 2026) — smarter brain + chief of staff
+- Done: on-device smart search (potion-base-8M, 7.6 MB, cached offline, falls back to keyword search); hardened ChatGPT (branches, tools, images), Claude (+projects), Gemini Takeout (HTML/JSON), Grok importers with streaming for big files and clear error messages; re-importing a newer export updates notes in place; to-dos with due dates, reminders, status board, "what changed since last time", weekly digest + .ics (Pro); desktop apps for Windows, Mac and Linux.
+- Next ideas: code-sign the desktop apps (needs a paid certificate — adult decision), a bigger optional model for better smart search, sync between devices.
+
 ## Phase 2 — Better brain (week 1)
 - Local embeddings (e.g. Ollama `nomic-embed-text`) blended with keyword search (hybrid search).
 - "Related notes" panel (Reor idea), pin/edit notes, quick-capture box ("remember that ...").

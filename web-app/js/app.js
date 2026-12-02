@@ -9,19 +9,24 @@ import { answer } from './brain.js';
 import { importFiles, platforms } from './importers.js';
 import { makeZip } from './zip.js';
 import { HOWTO } from './howto.js';
+import { loadEmbedder } from './embed.js';
+import { todos, grouped, board, snapshot, changes, digest, toICS, BUCKETS, areaOf } from './cos.js';
+import { isoDay, daysBetween, parseDay } from './dates.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const PARA = ['Project', 'Area', 'Resource', 'Archive'];
-let store, index, brief, chatHist = [];
+let store, index, brief, items = [], chatHist = [], emb = null, sem = { state: 'off', msg: '' }, prevSeen = null;
 const lib = { para: '', area: '', tag: '', q: '', shown: 60 };
 
 function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), ms); }
 
 function rebuild() {
-  index = Index.build(store.docs);
+  index = Index.build(store.docs, emb);
   brief = buildBrief(store.docs, { areas: store.areas() });
+  { const ar = store.areas(), byId = new Map(store.docs.map(d => [d.id, d])); for (const x of [...brief.decisions, ...brief.upcoming]) x.area = areaOf(x, ar, byId.get(x.id)); }
+  items = todos(brief, store.docs, store.settings.taskState || {}, new Date(), store.areas());
   const has = store.docs.length > 0;
   $('#welcome').classList.toggle('hidden', has);
   $('#suggest').classList.toggle('hidden', !has);
@@ -31,6 +36,23 @@ function rebuild() {
   renderSuggest();
   applyPro();
 }
+
+// ---------- Smart search (on-device meaning model) ----------
+async function startSmartSearch(force = false) {
+  if (store.settings.smartSearch === false) { sem = { state: 'off', msg: 'Off' }; return renderSem(); }
+  if (emb) { sem = { state: 'ready', msg: 'On' }; return renderSem(); }
+  if (sem.state === 'loading') return;
+  if (!force && !localStorage.getItem('sb-model-ok') && navigator.connection?.saveData) { sem = { state: 'paused', msg: 'Paused (data saver is on)' }; return renderSem(); }
+  sem = { state: 'loading', msg: 'Downloading 7.6 MB…' }; renderSem();
+  try {
+    emb = await loadEmbedder();
+    await index.useEmbedder(emb);
+    localStorage.setItem('sb-model-ok', '1');
+    sem = { state: 'ready', msg: 'On' };
+  } catch (e) { emb = null; sem = { state: 'error', msg: navigator.onLine ? 'Couldn\'t load — using keyword search' : 'Needs internet once — using keyword search' }; }
+  renderSem();
+}
+function renderSem() { const el = $('#semStatus'); if (el) el.textContent = sem.msg || (store.settings.smartSearch === false ? 'Off' : 'Starts when you add notes'); const c = $('#semOn'); if (c) c.checked = store.settings.smartSearch !== false; }
 
 // ---------- Pro ----------
 const pro = () => isPro(store.settings);
@@ -72,12 +94,12 @@ async function ask(q) {
   const wait = addMsg('bot', '<span class="dots"><span></span><span></span><span></span></span>');
   let r;
   const settings = canUse(store.settings, 'ai') ? store.settings : { ...store.settings, backend: 'offline' };
-  try { r = await answer(q, { index, docs: store.docs, brief, settings, history: chatHist, filter: { area: $('#askarea').value || undefined }, areas: store.areas() }); }
+  try { r = await answer(q, { index, docs: store.docs, brief: askBrief(), settings, history: chatHist, filter: { area: $('#askarea').value || undefined }, areas: store.areas() }); }
   catch (e) { r = { answer: 'Something went wrong: ' + e.message, citations: [], backend: 'error' }; }
   let h = fmt(r.answer, r.citations || []);
   if (r.citations?.length) h += '<div class="sources"><b>Sources</b>' + r.citations.map(c => `<button class="src" data-id="${esc(c.id)}">[${c.n}] ${esc(c.title)} <span class="tag">${esc(c.source)}</span><span class="tag">${esc(c.area)}</span></button>`).join('') + '</div>';
   if (r.note) h += `<div class="note">⚠️ ${esc(r.note)}</div>`;
-  h += `<div class="meta">${r.backend === 'offline' ? '🔒 offline brain' : r.backend === 'openrouter' ? '✨ OpenRouter · ' + esc(store.settings.openrouterModel) : r.backend === 'ollama' ? '🦙 Ollama · ' + esc(store.settings.ollamaModel) : ''}</div>`;
+  h += `<div class="meta">${r.backend === 'offline' ? '🔒 offline brain' + (index.semantic ? ' · 🧠 smart search' : '') : r.backend === 'openrouter' ? '✨ OpenRouter · ' + esc(store.settings.openrouterModel) : r.backend === 'ollama' ? '🦙 Ollama · ' + esc(store.settings.ollamaModel) : ''}</div>`;
   wait.querySelector('.bubble').innerHTML = h;
   wait.scrollIntoView({ behavior: 'smooth', block: 'end' });
   chatHist.push({ role: 'user', content: q }, { role: 'assistant', content: r.answer });
@@ -88,6 +110,7 @@ function renderSuggest() {
   $('#suggest').innerHTML = ex.map(q => `<button class="chip">${esc(q)}</button>`).join('');
   $$('#suggest .chip').forEach(c => c.onclick = () => ask(c.textContent));
 }
+document.addEventListener('keydown', e => { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '') && $('#modal').classList.contains('hidden')) { e.preventDefault(); show('ask'); $('#q').focus(); } });
 $('#askform').onsubmit = e => { e.preventDefault(); const q = $('#q').value.trim(); if (q) { $('#q').value = ''; ask(q); } };
 document.addEventListener('click', e => { const c = e.target.closest('[data-id]'); if (c && (c.classList.contains('cite') || c.classList.contains('src') || c.classList.contains('doc') || c.dataset.open)) openDoc(c.dataset.id); });
 
@@ -95,7 +118,7 @@ document.addEventListener('click', e => { const c = e.target.closest('[data-id]'
 function show(tab) {
   $$('#tabs button').forEach(b => { b.classList.toggle('on', b.dataset.tab === tab); if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   $$('.tab').forEach(t => t.classList.toggle('on', t.id === tab));
-  ({ today: renderToday, lib: renderLib, imp: renderImport, set: renderSettings })[tab]?.();
+  ({ today: renderToday, board: renderBoard, lib: renderLib, imp: renderImport, set: renderSettings })[tab]?.();
   if (tab !== 'ask') window.scrollTo(0, 0);
   window.history.replaceState(null, '', tab === 'ask' ? location.pathname : '#' + tab);
 }
@@ -108,26 +131,122 @@ function renderToday() {
   const name = store.settings.ownerName ? ', ' + store.settings.ownerName : '';
   $('#hello').textContent = `${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}${name} · ${new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}`;
   const counts = store.docs.reduce((a, d) => (a[d.area] = (a[d.area] || 0) + 1, a), {});
-  const tcount = brief.tasks.reduce((a, t) => (a[t.area] = (a[t.area] || 0) + 1, a), {});
+  const tcount = openItems().reduce((a, t) => (a[t.area] = (a[t.area] || 0) + 1, a), {});
   $('#glance').innerHTML = Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([a, n]) => `<button class="gcard" data-area="${esc(a)}"><b>${esc(a)}</b><small>${n} note${n === 1 ? '' : 's'}${tcount[a] ? ` · ${tcount[a]} task${tcount[a] === 1 ? '' : 's'}` : ''}</small></button>`).join('');
   $$('#glance .gcard').forEach(g => g.onclick = () => { show('ask'); ask(`Summary of ${g.dataset.area}`); });
-  $('#ntasks').textContent = brief.counts.tasks;
   const soon = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
-  $('#tasks').innerHTML = brief.tasks.slice(0, 40).map(t => li(t.text, t)).join('') || '<li class="muted">No open tasks found. Lines like <code>- [ ] thing</code> or <code>TODO: thing</code> show up here.</li>';
+  renderTodos(); renderChanges();
   $('#upcoming').innerHTML = brief.upcoming.map(t => li(t.text, t, `<span class="when">${t.date <= soon ? '🔥 ' : ''}${new Date(t.date + 'T00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: t.date.slice(0, 4) === String(new Date().getFullYear()) ? undefined : 'numeric' })}</span>`)).join('') || '<li class="muted">Nothing dated in the next 6 months.</li>';
   $('#decisions').innerHTML = brief.decisions.map(t => li(t.text, t)).join('') || '<li class="muted">Lines starting with <code>Decision:</code> or <code>Rule:</code> show up here.</li>';
   renderWeekly();
 }
+// ---------- To-dos ----------
+const OPEN_GROUPS = new Set(['overdue', 'today', 'week']);
+function renderTodos() {
+  const g = grouped(items), open = items.filter(t => !t.done && t.bucket !== 'old');
+  $('#ntasks').textContent = open.length;
+  const row = t => `<li class="todo ${t.bucket}"><label><input type="checkbox" data-tid="${esc(t.tid)}"${t.done ? ' checked' : ''} aria-label="Done: ${esc(t.text)}"><span class="tt">${esc(t.text)}</span></label>` +
+    `<small>${t.when ? `<span class="due ${t.bucket}">${t.bucket === 'overdue' ? '⚠️ ' : ''}${esc(t.when)}</span> · ` : ''}<a data-id="${esc(t.id)}" data-open="1">${esc(t.title)}</a> · ${esc(t.area)}</small></li>`;
+  $('#todoGroups').innerHTML = BUCKETS.filter(([k]) => g[k].length).map(([k, label]) => {
+    const list = g[k].slice(0, k === 'nodate' ? 25 : 40).map(row).join('');
+    return OPEN_GROUPS.has(k) || (k === 'nodate' && !g.overdue.length && !g.today.length && !g.week.length)
+      ? `<h4 class="grp ${k}">${label} <span class="pill">${g[k].length}</span></h4><ul class="list todolist">${list}</ul>`
+      : `<details class="grp"><summary><h4 class="grp ${k}">${label} <span class="pill">${g[k].length}</span></h4></summary><ul class="list todolist">${list}</ul></details>`;
+  }).join('') || '<p class="muted">No to-dos yet. Lines like <code>- [ ] thing</code>, <code>TODO: thing</code> or <code>Remember: thing</code> in your notes show up here — with due dates like "by Friday" or "12 Dec". Or add one above.</p>';
+}
+document.addEventListener('change', async e => {
+  const c = e.target.closest('input[data-tid]'); if (!c) return;
+  const st = { ...(store.settings.taskState || {}) };
+  if (c.checked) st[c.dataset.tid] = { ...(st[c.dataset.tid] || {}), done: true, doneAt: new Date().toISOString() }; else delete st[c.dataset.tid];
+  await store.saveSettings({ taskState: st });
+  items = todos(brief, store.docs, st, new Date(), store.areas());
+  if (c.checked) toast('Nice — done ✅'); 
+  setTimeout(() => { renderTodos(); renderWeekly(); if ($('#board').classList.contains('on')) renderBoard(); }, c.checked ? 450 : 0);
+});
+$('#todoForm').onsubmit = async e => {
+  e.preventDefault(); const t = $('#todoText').value.trim(); if (!t) return;
+  await store.addDocs([{ title: `My to-do · ${new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`, source: 'My to-dos', text: `- [ ] ${t}`, created: isoDay(new Date()) }], { limit: noteRoom(store.settings, store.docs.length) });
+  $('#todoText').value = ''; rebuild(); renderToday(); toast('Added to your to-dos');
+};
+$('#icsBtn').onclick = () => {
+  if (!canUse(store.settings, 'calendar')) { toast('Calendar export is part of Pro ⭐', 3500); return; }
+  const dated = items.filter(t => t.due && !t.done && t.bucket !== 'old');
+  if (!dated.length) { toast('No dated to-dos yet — add a date like "by Friday"'); return; }
+  download(`second-brain-todos-${stamp()}.ics`, toICS(dated), 'text/calendar'); toast(`Calendar file with ${dated.length} to-do${dated.length === 1 ? '' : 's'} saved — open it to add them to your calendar`, 4500);
+};
+function dueSummary() { const g = grouped(items); return { overdue: g.overdue.length, today: g.today.length, first: [...g.overdue, ...g.today][0] }; }
+async function notifyDue(manual = false) {
+  const d = dueSummary();
+  if (!d.overdue && !d.today) { if (manual) toast('Nothing due today 🎉'); return; }
+  const body = `${d.today ? `${d.today} due today` : ''}${d.today && d.overdue ? ' · ' : ''}${d.overdue ? `${d.overdue} overdue` : ''}${d.first ? ` — ${d.first.text.slice(0, 80)}` : ''}`;
+  try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg?.showNotification) await reg.showNotification('Second Brain to-dos', { body, icon: 'icons/icon-192.png', tag: 'sb-due' }); else new Notification('Second Brain to-dos', { body, icon: 'icons/icon-192.png' }); localStorage.setItem('sb-reminded', isoDay(new Date())); }
+  catch { toast(body, 5000); }
+}
+$('#remindBtn').onclick = async () => {
+  if (!('Notification' in window)) { toast('This browser can\'t show notifications — try the calendar export instead', 4500); return; }
+  const p = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+  if (p !== 'granted') { toast('Notifications are blocked for this site — you can allow them in the browser settings', 4500); return; }
+  await store.saveSettings({ remindOn: true }); notifyDue(true); toast('🔔 I\'ll remind you about due to-dos when you open Second Brain', 4000);
+};
+
+// ---------- What changed since last time ----------
+function renderChanges() {
+  const el = $('#changes'); const c = prevSeen && prevSeen.docs?.length ? changes(prevSeen, store.docs, items, brief) : null;
+  const any = c && (c.newDocs.length || c.newTasks.length || c.nowOverdue.length || c.decisions.length || c.finished.length);
+  el.classList.toggle('hidden', !any); if (!any) return;
+  const when = new Date(c.since), days = daysBetween(when, new Date());
+  const label = days === 0 ? `earlier today, ${when.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' })}` : days === 1 ? 'yesterday' : `${when.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' })}`;
+  const part = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+  el.innerHTML = `<h3 id="chH">🆕 Since your last visit <span class="muted small">(${esc(label)})</span></h3><div class="chg">` +
+    (c.newDocs.length ? `<div><b>${part(c.newDocs.length, 'new note')}</b><small>${c.areas.slice(0, 4).map(([a, n]) => `${esc(a)} ${n}`).join(' · ')}</small><ul class="list">${c.newDocs.slice(0, 4).map(d => `<li><a data-id="${esc(d.id)}" data-open="1">${esc(d.title)}</a></li>`).join('')}</ul></div>` : '') +
+    (c.newTasks.length ? `<div><b>${part(c.newTasks.length, 'new to-do')}</b><ul class="list">${c.newTasks.slice(0, 4).map(t => li(t.text, t)).join('')}</ul></div>` : '') +
+    (c.nowOverdue.length ? `<div><b class="warnc">${part(c.nowOverdue.length, 'to-do')} now overdue</b><ul class="list">${c.nowOverdue.slice(0, 4).map(t => li(t.text, t)).join('')}</ul></div>` : '') +
+    (c.decisions.length ? `<div><b>${part(c.decisions.length, 'new decision')}</b><ul class="list">${c.decisions.slice(0, 3).map(x => li(x.text, x)).join('')}</ul></div>` : '') +
+    (c.finished.length ? `<div><b>🎉 ${part(c.finished.length, 'to-do')} done</b></div>` : '') + '</div>';
+}
+// the Chief of Staff answers from the live to-do list: done ones left out, overdue and soonest first
+const ORDER = { overdue: 0, today: 1, week: 2, later: 3, nodate: 4 };
+const openItems = () => items.filter(t => !t.done && t.bucket !== 'old').sort((a, b) => ORDER[a.bucket] - ORDER[b.bucket] || (a.due || '9').localeCompare(b.due || '9'));
+const askBrief = () => ({ ...brief, tasks: openItems() });
+const saveSeen = () => { if (store && store.docs.length) store.setKV('lastSeen', snapshot(store.docs, items, brief)).catch(() => {}); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveSeen(); });
+window.addEventListener('pagehide', saveSeen);
+
+// ---------- Status board ----------
+function renderBoard() {
+  const rows = board(store.docs, brief, items, store.areas());
+  const n = s => rows.filter(r => r.status === s).length;
+  $('#boardSum').textContent = rows.length ? `${rows.length} areas · ${n('attention')} need attention · ${n('active')} active · ${n('quiet')} quiet` : '';
+  const badge = { attention: '🟠 Needs attention', active: '🟢 Active', quiet: '⚪ Quiet' };
+  $('#boardGrid').innerHTML = rows.map(b => `<article class="bcard ${b.status}" aria-label="${esc(b.area)}: ${badge[b.status].slice(3)}">
+    <header><h3>${esc(b.area)}</h3><span class="bstat ${b.status}">${badge[b.status]}</span></header>
+    <div class="bnums"><span><b>${b.notes}</b> notes</span><span><b>${b.open}</b> open</span>${b.overdue ? `<span class="warnc"><b>${b.overdue}</b> overdue</span>` : ''}<span>last note <b>${esc(b.lastWhen)}</b></span></div>
+    ${b.next ? `<p><span class="muted small">Next${b.next.when ? ` (<span class="due">${esc(b.next.when)}</span>)` : ''}:</span> ${esc(b.next.text.slice(0, 120))}</p>` : ''}
+    ${b.decision ? `<p><span class="muted small">Latest decision:</span> ${esc(b.decision.text.slice(0, 140))}</p>` : ''}
+    <div class="row-btns"><button class="ghost small-btn" data-ask-area="${esc(b.area)}">Catch me up</button><button class="ghost small-btn" data-lib-area="${esc(b.area)}">Notes</button></div>
+  </article>`).join('') || '<p class="muted">Import some notes (or try the example data) to see your areas here.</p>';
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-ask-area]'); if (a) { show('ask'); ask(`Summary of ${a.dataset.askArea}`); return; }
+  const l = e.target.closest('[data-lib-area]'); if (l) { lib.area = l.dataset.libArea; lib.para = ''; lib.q = ''; show('lib'); }
+});
+
 function renderWeekly() {
   const el = $('#weekly');
-  if (!canUse(store.settings, 'weekly')) { el.innerHTML = '<h3>🗓️ Weekly review</h3>' + upsell('weekly'); return; }
+  if (!canUse(store.settings, 'weekly')) { const w = weeklyReview(store.docs, brief), g = grouped(items); el.innerHTML = `<h3>🗓️ Weekly digest</h3><p class="muted">This week: ${w.newNotes} new notes · ${g.overdue.length} overdue · ${g.today.length + g.week.length} due in 7 days.</p>` + upsell('weekly'); return; }
   const w = weeklyReview(store.docs, brief);
   const day = s => new Date(s + 'T00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
   el.innerHTML = `<h3>🗓️ Weekly review</h3><div class="grid3">
     <div><div class="stat">${w.newNotes}</div><div class="muted small">new notes this week${w.byArea.length ? ': ' + w.byArea.slice(0, 4).map(([a, n]) => `${esc(a)} ${n}`).join(', ') : ''}</div></div>
     <div><b>Next 14 days</b><ul class="list">${w.soon.slice(0, 5).map(u => li(u.text, u, `<span class="when">${day(u.date)}</span>`)).join('') || '<li class="muted">Nothing dated.</li>'}</ul></div>
     <div><b>Projects going quiet</b> <span class="muted small">(no new notes for 30+ days — finish, or archive?)</span><ul class="list">${w.quiet.map(d => `<li><a data-id="${esc(d.id)}" data-open="1">${esc(d.title)}</a><small>${esc(d.area)}</small></li>`).join('') || '<li class="muted">None — nice.</li>'}</ul></div>
-  </div>${w.decisions.length ? `<b>New decisions this week</b><ul class="list">${w.decisions.map(x => li(x.text, x)).join('')}</ul>` : ''}`;
+  </div>${w.decisions.length ? `<b>New decisions this week</b><ul class="list">${w.decisions.map(x => li(x.text, x)).join('')}</ul>` : ''}
+  <div class="row-btns"><button id="dgCopy" class="ghost small-btn">📋 Copy digest</button><button id="dgDown" class="ghost small-btn">⬇ Download (.md)</button><button id="dgPrint" class="ghost small-btn">🖨️ Print</button></div>`;
+  el.querySelector('h3').textContent = '🗓️ Weekly review & digest';
+  const md = () => digest({ docs: store.docs, brief, items, boardRows: board(store.docs, brief, items, store.areas()), review: weeklyReview(store.docs, brief), name: store.settings.ownerName });
+  $('#dgCopy').onclick = async () => { try { await navigator.clipboard.writeText(md()); toast('Digest copied — paste it anywhere'); } catch { download(`weekly-digest-${stamp()}.md`, md(), 'text/markdown'); } };
+  $('#dgDown').onclick = () => download(`weekly-digest-${stamp()}.md`, md(), 'text/markdown');
+  $('#dgPrint').onclick = () => { const p = $('#printArea'); p.innerHTML = fmt(md().replace(/^#+ /gm, '**').replace(/^(\*\*.*)$/gm, '$1**').replace(/\*\*\*\*/g, '**').replace(/~~/g, ''), []); document.body.classList.add('printing'); window.print(); document.body.classList.remove('printing'); };
 }
 
 // ---------- Library ----------
@@ -196,31 +315,54 @@ function renderImport() {
   const list = [...HOWTO].sort((a, b) => picked.has(b.name) - picked.has(a.name));
   $('#howto').innerHTML = list.map(h => `<details${picked.has(h.name) ? ' open' : ''}><summary>${h.icon} ${esc(h.name)} ${h.verified ? '<span class="tag Area">supported</span>' : '<span class="tag">unverified format</span>'}</summary><ol>${h.steps.map(s => `<li>${s}</li>`).join('')}</ol></details>`).join('');
 }
-async function readFiles(fileList) {
-  const files = [];
-  for (const f of fileList) files.push({ name: f.webkitRelativePath || f.name, bytes: new Uint8Array(await f.arrayBuffer()) });
-  return files;
+// Reads files in a background worker (falls back to this page) and adds notes as they arrive.
+function runImport(files, onProgress, onDocs) {
+  const inPage = () => importFiles(files, onProgress, { onDocs });
+  let w; try { w = new Worker('js/import-worker.js', { type: 'module' }); } catch { return inPage(); }
+  return new Promise((resolve, reject) => {
+    let started = false;
+    w.onmessage = ({ data: m }) => {
+      started = true;
+      if (m.type === 'progress') onProgress(m.text, m.frac);
+      else if (m.type === 'docs') onDocs(m.docs);
+      else if (m.type === 'done') { w.terminate(); resolve({ report: m.report }); }
+      else if (m.type === 'error') { w.terminate(); reject(new Error(m.message)); }
+    };
+    w.onerror = (e) => { w.terminate(); if (!started) { e.preventDefault?.(); inPage().then(resolve, reject); } else reject(new Error(e.message || 'Import stopped')); };
+    w.postMessage({ files });
+  });
 }
 async function doImport(fileList) {
   if (!fileList.length) return;
   show('imp');
-  const bar = $('#pbar'); bar.classList.remove('hidden'); bar.value = 5;
-  $('#progress').textContent = `Reading ${fileList.length} file(s)…`; $('#limitNote').classList.add('hidden');
-  try {
-    const files = await readFiles(fileList);
-    let n = 0;
-    const { docs, report } = await importFiles(files, p => { n++; bar.value = Math.min(90, 10 + n * 80 / Math.max(files.length, n + 1)); $('#progress').textContent = 'Reading ' + p; });
+  const bar = $('#pbar'); bar.classList.remove('hidden'); bar.value = 2;
+  const size = fileList.reduce((a, f) => a + f.size, 0);
+  $('#progress').textContent = `Reading ${fileList.length} file${fileList.length === 1 ? '' : 's'} (${(size / 1048576).toFixed(1)} MB)…`; $('#limitNote').classList.add('hidden');
+  const files = fileList.map(f => ({ name: f.webkitRelativePath || f.name, blob: f }));
+  const tot = { added: 0, updated: 0, duplicates: 0, overLimit: 0, bySrc: {} };
+  let chain = Promise.resolve();
+  const onDocs = (docs) => { chain = chain.then(async () => {
     const r = await store.addDocs(docs, { limit: noteRoom(store.settings, store.docs.length) });
+    tot.added += r.added; tot.updated += r.updated || 0; tot.duplicates += r.duplicates; tot.overLimit += r.overLimit;
+    for (const d of [...r.docs, ...(r.changed || [])]) tot.bySrc[d.source] = (tot.bySrc[d.source] || 0) + 1;
+  }); };
+  const t0 = performance.now();
+  try {
+    const { report } = await runImport(files, (text, frac) => { if (frac != null) bar.value = Math.max(bar.value, Math.round(5 + frac * 90)); $('#progress').textContent = text === 'Done' ? 'Saving…' : text; }, onDocs);
+    await chain;
     bar.value = 100; setTimeout(() => bar.classList.add('hidden'), 800);
-    rebuild();
-    $('#progress').innerHTML = `<b>✅ Added ${r.added} notes</b>${r.duplicates ? ` · ${r.duplicates} already there` : ''} · total ${store.docs.length}`;
-    if (r.overLimit) { $('#limitNote').innerHTML = `<div class="card pro">${upsell('unlimited')}<p class="muted small">The free version holds ${FREE_NOTE_LIMIT.toLocaleString()} notes; ${r.overLimit} weren't added. Nothing is lost — import the same files again after unlocking Pro.</p></div>`; $('#limitNote').classList.remove('hidden'); }
-    const bySrc = {}; for (const d of r.docs) bySrc[d.source] = (bySrc[d.source] || 0) + 1;
-    const skipped = report.filter(x => x.skipped);
-    $('#report').innerHTML = Object.entries(bySrc).map(([s, n]) => `<li>📄 ${esc(s)}: ${n}</li>`).join('') +
-      (skipped.length ? `<li class="muted">Skipped ${skipped.length}: ${skipped.slice(0, 6).map(s => esc(s.name.split('/').pop()) + ' (' + esc(s.skipped) + ')').join(', ')}${skipped.length > 6 ? '…' : ''}</li>` : '');
-    toast(`Added ${r.added} notes`);
-  } catch (e) { bar.classList.add('hidden'); $('#progress').textContent = '❌ ' + e.message; }
+    rebuild(); if (emb) await index.useEmbedder(emb);
+    const secs = ((performance.now() - t0) / 1000).toFixed(1);
+    $('#progress').innerHTML = `<b>✅ Added ${tot.added} notes</b>${tot.updated ? ` · ${tot.updated} updated from a newer export` : ''}${tot.duplicates ? ` · ${tot.duplicates} already there` : ''} · total ${store.docs.length} <span class="muted small">(${secs}s)</span>`;
+    if (tot.overLimit) { $('#limitNote').innerHTML = `<div class="card pro">${upsell('unlimited')}<p class="muted small">The free version holds ${FREE_NOTE_LIMIT.toLocaleString()} notes; ${tot.overLimit} weren't added. Nothing is lost — import the same files again after unlocking Pro.</p></div>`; $('#limitNote').classList.remove('hidden'); }
+    const skipped = report.filter(x => x.skipped), problems = skipped.filter(x => !/secret|account details|not chats|printable copy|export extra|not supported/.test(x.skipped));
+    const quiet = skipped.filter(x => !problems.includes(x));
+    $('#report').innerHTML = Object.entries(tot.bySrc).map(([s, n]) => `<li>📄 ${esc(s)}: ${n}</li>`).join('') +
+      problems.map(p => `<li class="problem" role="alert">⚠️ <b>${esc(p.name.split(/[\\/!]/).filter(Boolean).pop())}</b>: ${esc(p.skipped)}</li>`).join('') +
+      (quiet.length ? `<li class="muted"><details><summary>Left out ${quiet.length} file${quiet.length === 1 ? '' : 's'} on purpose</summary><ul>${quiet.slice(0, 40).map(s => `<li>${esc(s.name.split('/').pop())} — ${esc(s.skipped)}</li>`).join('')}</ul></details></li>` : '');
+    if (!tot.added && !tot.updated && !tot.duplicates && !problems.length) $('#report').innerHTML += '<li class="problem">⚠️ No notes found. Check you picked the export file (usually a .zip) — the guides below show where each app puts it.</li>';
+    toast(`Added ${tot.added} notes`); startSmartSearch();
+  } catch (e) { await chain.catch(() => {}); bar.classList.add('hidden'); rebuild(); $('#progress').textContent = '❌ ' + e.message + (tot.added ? ` (${tot.added} notes were added before it stopped)` : ''); }
 }
 $('#files').onchange = e => { doImport([...e.target.files]); e.target.value = ''; };
 $('#folder').onchange = e => { doImport([...e.target.files]); e.target.value = ''; };
@@ -245,7 +387,10 @@ $('#obNext2').onclick = async () => { const picked = $$('#obApps button[aria-pre
 $('#loadDemo2').onclick = () => $('#loadDemo').click();
 $('#loadDemo').onclick = async () => {
   const b = await (await fetch('examples/example-backup.json')).json();
-  const r = await store.restore(b); rebuild(); toast(`Loaded ${r.added} example notes`);
+  const shift = daysBetween(parseDay(b.exported.slice(0, 10)), new Date());   // keep the example dates fresh: same ages as when they were written
+  const move = v => { const d = parseDay(v); return d ? isoDay(new Date(d.getFullYear(), d.getMonth(), d.getDate() + shift)) : v; };
+  b.docs = b.docs.map(d => ({ ...d, created: move(d.created) }));
+  const r = await store.restore(b); rebuild(); toast(`Loaded ${r.added} example notes`); startSmartSearch();
   ask('What should I do next?');
 };
 
@@ -260,7 +405,8 @@ function renderSettings() {
   $('#keyhint').textContent = s.openrouterKey ? `Key saved on this device (…${s.openrouterKey.slice(-4)}). Leave blank to keep it.` : 'No key saved. Get one at openrouter.ai/keys (needs credits).';
   $('#customAreas').value = areasText();
   toggleBoxes();
-  renderPro();
+  renderPro(); renderSem();
+  $('#remindOn').checked = !!s.remindOn;
   $('#theme').value = localStorage.getItem('sb-theme') || 'auto';
   const acc = document.documentElement.dataset.accent || '';
   $$('.swatch').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.accent === acc)));
@@ -278,6 +424,8 @@ function renderPro() {
 }
 $('#activate').onclick = async () => { const k = $('#licenceKey').value; if (!k.trim()) { $('#licMsg').textContent = 'Paste your key first.'; return; } $('#licMsg').textContent = 'Checking…'; const r = await activateKey(k); if (r.ok) { $('#licenceKey').value = ''; $('#licMsg').textContent = ''; } };
 $('#deactivate').onclick = async () => { if (!confirm('Remove Pro from this device? You can paste your key again any time.')) return; await store.saveSettings({ licence: null, backend: 'offline' }); rebuild(); renderSettings(); toast('Pro removed from this device'); };
+$('#semOn').onchange = async e => { await store.saveSettings({ smartSearch: e.target.checked }); if (!e.target.checked) { emb = null; rebuild(); sem = { state: 'off', msg: 'Off' }; renderSem(); } else startSmartSearch(true); };
+$('#remindOn').onchange = async e => { if (e.target.checked) { $('#remindBtn').click(); } else await store.saveSettings({ remindOn: false }); };
 $('#theme').onchange = e => { localStorage.setItem('sb-theme', e.target.value); document.documentElement.dataset.theme = e.target.value; };
 $$('.swatch').forEach(b => b.onclick = () => {
   if (!canUse(store.settings, 'accent') && b.dataset.accent) { toast('Accent colours are part of Pro ⭐'); return; }
@@ -352,12 +500,21 @@ $('#reloadBtn').onclick = () => location.reload();
   navigator.storage?.persist?.();
   if (store.settings.licence) { const v = await verifyKey(store.settings.licence.key); if (!v.ok) await store.saveSettings({ licence: null }); }
   rebuild();
+  prevSeen = await store.getKV('lastSeen').catch(() => null);
+  if (!prevSeen && store.docs.length) saveSeen();
+  if (store.docs.length) startSmartSearch();
+  if (store.settings.remindOn && 'Notification' in window && Notification.permission === 'granted' && localStorage.getItem('sb-reminded') !== isoDay(new Date())) setTimeout(() => notifyDue(), 1500);
+  if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) fetch('./', { method: 'HEAD', cache: 'no-store' }).then(r => r.headers.get('X-Second-Brain-Desktop') || '').then(v => {
+    if (!v) return; const t = 'second-brain ' + v;
+    $('#deskCard').hidden = false; $('#deskVer').textContent = 'v' + t.split(' ')[1];
+    $('#deskQuit').onclick = async () => { if (!confirm('Quit Second Brain? Your notes are saved.')) return; await fetch('/__sb_quit', { method: 'POST', headers: { 'X-Second-Brain': 'quit' } }).catch(() => {}); document.body.innerHTML = '<p style="padding:2rem;font:1.1rem system-ui">Second Brain has quit. You can close this window. 👋</p>'; };
+  }).catch(() => {});
   const lk = location.hash.match(/licence=([^&]+)/);
   if (lk) { history.replaceState(null, '', location.pathname); const r = await activateKey(decodeURIComponent(lk[1]), true); if (!r.ok) toast('That Pro link did not work: ' + r.reason, 6000); }
   if (store.docs.length) addMsg('bot', `Hey${store.settings.ownerName ? ' ' + esc(store.settings.ownerName) : ''} 👋 I'm your Chief of Staff. I know <b>${store.docs.length}</b> notes. Ask me anything — I'll show where each answer came from.`);
   const P = new URLSearchParams(location.search);
   const tab = P.get('tab') || location.hash.slice(1);
-  if (['today', 'lib', 'imp', 'set'].includes(tab)) show(tab);
+  if (['today', 'board', 'lib', 'imp', 'set'].includes(tab)) show(tab);
   if (P.get('q')) ask(P.get('q'));
-  window.__sb = { store, ready: true, ask, show };
+  window.__sb = { store, ready: true, ask, show, get index() { return index; }, get sem() { return sem; }, get items() { return items; }, saveSeen };
 })();

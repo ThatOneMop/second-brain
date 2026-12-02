@@ -55,9 +55,10 @@ export async function issueKey(privateJwk, { id, label = '', expires = '' } = {}
 export const PRO_FEATURES = {
   ai: 'AI brain (Ollama / OpenRouter)',
   unlimited: `More than ${FREE_NOTE_LIMIT.toLocaleString('en-AU')} notes`,
-  weekly: 'Weekly review',
+  weekly: 'Weekly review & digest (copy, download, print)',
   encrypt: 'Encrypted backups',
   accent: 'Accent colours',
+  calendar: 'Calendar export of your to-dos (.ics with reminders)',
 };
 export const isPro = (settings) => !!(settings && settings.licence && settings.licence.plan === 'pro');
 export const canUse = (settings, feature) => !(feature in PRO_FEATURES) || isPro(settings);

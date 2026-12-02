@@ -1,0 +1,13 @@
+{
+ "name": "potion-base-8M",
+ "source": "https://huggingface.co/minishlab/potion-base-8M",
+ "license": "MIT",
+ "dim": 256,
+ "vocab": 29528,
+ "normalize": true,
+ "unk": "[UNK]",
+ "lowercase": true,
+ "stripAccents": true,
+ "maxCharsPerWord": 100,
+ "format": "int8-rowscale-v1"
+}
