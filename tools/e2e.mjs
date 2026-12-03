@@ -37,7 +37,7 @@ async function newPage(ctx, label) {
   page.shot = async n => { await page.waitForTimeout(350); await page.evaluate(() => document.querySelector('#toast')?.classList.add('hidden')).catch(() => {}); await page.screenshot({ path: join(OUT, `${label}-${n}.png`) }); };
   page.axe = async (name) => { if (process.env.NOAXE) return;
     if (!(await page.evaluate(() => !!window.axe))) await page.evaluate(AXE);   // evaluate (not a <script>) so the page's CSP is untouched
-    const r = await page.evaluate(async () => { const r = await window.axe.run(document, { resultTypes: ['violations'] }); return r.violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => `${v.id}(${v.nodes.length}): ${v.nodes[0]?.target}`); });
+    const r = await page.evaluate(async () => { const r = await window.axe.run(document, { resultTypes: ['violations'] }); return r.violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => `${v.id}(${v.nodes.length}): ${v.nodes[0]?.target} ${(v.nodes[0]?.any[0]?.message || '').slice(0, 160)}`); });
     check(`${label}: accessibility ${name} (axe serious/critical)`, r.length === 0, r.join(' | '));
   };
   return page;
@@ -274,7 +274,7 @@ async function app(label, vp, mobile) {
 
   // light theme
   await tab(page, 'set'); await page.click('#themePicker [data-theme-id=light]'); await tab(page, 'today');
-  check(`${label}: light theme applies`, (await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).includes('245'));
+  check(`${label}: light theme applies`, (await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).includes('243'));
   await page.shot('10-light');
   await page.axe('today (light theme)');
   await tab(page, 'set'); await page.click('#themePicker [data-theme-id=auto]');
@@ -540,7 +540,7 @@ async function configured(label, vp, mobile) {
 }
 
 // v0.6: themes, line icons, compose + send. Gmail, SMTP and Twilio are fakes; mailto:/sms: are only links. Nothing real is ever sent.
-const THEME_IDS = ['light', 'dark', 'midnight', 'forest', 'sunset', 'paper', 'contrast'];
+const THEME_IDS = ['light', 'dark', 'aurora', 'ocean', 'neon', 'mono', 'midnight', 'forest', 'sunset', 'paper', 'contrast'];
 const EMOJI = /\p{Extended_Pictographic}/u;
 function fakeSmtp(port) {   // tiny SMTP server for the desktop e2e (loopback only)
   const got = []; const srv = net.createServer(sock => {
@@ -591,7 +591,7 @@ async function v06(label, vp, mobile) {
   for (const id of THEME_IDS) {
     await tab(page, 'set'); await page.click(`#themePicker [data-theme-id=${id}]`);
     const st = await page.evaluate(() => ({ look: document.documentElement.dataset.look, sel: document.querySelector('#themePicker [aria-checked=true]')?.dataset.themeId, meta: document.querySelector('meta[name=theme-color]').content, bg: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(), body: getComputedStyle(document.body).backgroundColor }));
-    check(`${label}: ${id} theme applies (picker, page colours, theme-color)`, st.look === id && st.sel === id && st.meta === st.bg && (id !== 'light' || st.body.includes('245')), JSON.stringify(st));
+    check(`${label}: ${id} theme applies (picker, page colours, theme-color)`, st.look === id && st.sel === id && st.meta === st.bg && (id !== 'light' || st.body.includes('243')), JSON.stringify(st));
     await tab(page, 'mail'); if (!mobile) await page.click('.mrow:has-text("Game night")');
     await page.shot(`theme-${id}-mail`); await page.axe(`mail (${id} theme)`);
     if (mobile) await page.evaluate(() => window.scrollTo(0, 0));
@@ -719,11 +719,83 @@ async function v06(label, vp, mobile) {
   await ctx.close();
 }
 
+async function v07(label, vp, mobile) {
+  const ctx = await browser.newContext(ctxOpts(vp, mobile)); const page = await newPage(ctx, label + '-v07');
+  await page.goto(APP, { waitUntil: 'networkidle' }); await page.waitForFunction(() => window.__sb?.ready);
+  await page.evaluate(() => window.__sb.store.saveSettings({ ownerName: 'Sam', mailMonths: 0 }));
+  // designed empty states before any data exists
+  await tab(page, 'today');
+  check(`${label}: v0.7: empty to-dos show a designed empty state`, await page.locator('#todoGroups .empty-s .eic').count() === 1 && /No to-dos yet/.test(await page.innerText('#todoGroups')));
+  await tab(page, 'board'); check(`${label}: v0.7: empty board shows a designed empty state`, await page.locator('#boardGrid .empty-s').count() === 1);
+  await tab(page, 'imp');
+  await page.setInputFiles('#mailFiles', readdirSync(DEMOMAIL).map(f => join(DEMOMAIL, f)));
+  await page.waitForFunction(() => /email threads/.test(document.querySelector('#progress').textContent), null, { timeout: 20000 });
+  await page.setInputFiles('#files', readdirSync(DEMO).map(f => join(DEMO, f)));
+  await page.waitForFunction(() => /Added \d+ notes/.test(document.querySelector('#progress').textContent) && !/Reading/.test(document.querySelector('#progress').textContent), null, { timeout: 20000 });
+
+  // Today: summary header with progress ring, stat tiles, two-column grid on wide screens
+  await tab(page, 'today');
+  check(`${label}: v0.7: Today has a greeting header, a progress ring and 5 stat tiles`, await page.locator('.today-hero #hello').count() === 1 && await page.locator('#todayRing svg.ringsvg').count() === 1 && await page.locator('#tiles .tile').count() === 5);
+  const tiles = await page.$$eval('#tiles .tile b', els => els.map(e => +e.textContent));
+  check(`${label}: v0.7: tiles show real counts (overdue/today/week/mail/notes)`, tiles.length === 5 && tiles.every(n => Number.isInteger(n)) && tiles[4] > 0 && tiles[3] > 0, tiles.join(','));
+  const cols = await page.evaluate(() => getComputedStyle(document.querySelector('.today-grid')).gridTemplateColumns.split(' ').length);
+  check(`${label}: v0.7: Today grid is ${mobile ? 'one column on a phone' : 'two columns on a wide screen'}`, cols === (mobile ? 1 : 2), 'cols ' + cols);
+  const before = await page.innerText('#todayRing .rcenter b');
+  await page.locator('#todoGroups .todo input[type=checkbox]').first().check(); await page.waitForTimeout(800);
+  const after = await page.innerText('#todayRing .rcenter b');
+  check(`${label}: v0.7: ticking a to-do moves the progress ring`, +after.replace('%', '') > +before.replace('%', ''), before + ' -> ' + after);
+  check(`${label}: v0.7: coming-up is a dated timeline`, await page.locator('#upcoming .tl-item .tl-date b').count() > 0);
+  check(`${label}: v0.7: areas card lists areas with icon chips`, await page.locator('#glance .gcard .achip').count() > 0);
+  await page.locator('#tiles .t-mail').click(); await page.waitForSelector('#mail.on');
+  check(`${label}: v0.7: the "Emails need you" tile opens Mail on Needs you`, await page.locator('#mail.on').count() === 1);
+  await tab(page, 'today');
+
+  // buttons: variants differ, have depth/focus, and are big enough
+  const bt = await page.evaluate(() => { const g = el => el && getComputedStyle(el); const p = g(document.querySelector('#todoForm button')), s = g(document.querySelector('#remindBtn')); const m = document.createElement('button'); m.className = 'quiet'; m.textContent = 'q'; document.body.append(m); const q = g(m); const d = document.createElement('button'); d.className = 'warn'; d.textContent = 'd'; document.body.append(d); const dd = g(d);
+    const out = { primary: p.backgroundImage !== 'none', pShadow: p.boxShadow !== 'none', secondary: s.backgroundColor, secBorder: s.borderTopWidth, quietBg: q.backgroundColor, quietShadow: q.boxShadow, dangerColor: dd.color, primaryColor: p.color, radius: p.borderTopLeftRadius, minH: parseFloat(p.minHeight) }; m.remove(); d.remove(); return out; });
+  check(`${label}: v0.7: primary button has gradient fill and depth`, bt.primary && bt.pShadow, JSON.stringify(bt));
+  check(`${label}: v0.7: secondary, quiet and danger variants look different from primary`, bt.secBorder === '1px' && bt.quietBg === 'rgba(0, 0, 0, 0)' && bt.quietShadow === 'none' && bt.dangerColor !== bt.primaryColor);
+  await page.locator('#todoForm button').focus(); await page.keyboard.press('Tab'); await page.keyboard.press('Shift+Tab');
+  const ring = await page.evaluate(() => getComputedStyle(document.activeElement).boxShadow);
+  check(`${label}: v0.7: keyboard focus shows a clear double ring`, /rgb/.test(ring) && ring !== 'none', ring);
+  const small = await page.evaluate(() => [...document.querySelectorAll('#today button:not(.cite), #tabs button')].filter(b => b.offsetParent).map(b => ({ t: b.textContent.trim().slice(0, 20), h: Math.round(b.getBoundingClientRect().height) })).filter(b => b.h < (window.innerWidth < 720 ? 32 : 30)));
+  check(`${label}: v0.7: buttons are comfortably tall`, small.length === 0, JSON.stringify(small.slice(0, 4)));
+  // animated check
+  const ck = await page.evaluate(() => { const i = document.querySelector('#todoGroups .todo input[type=checkbox]'); const c = getComputedStyle(i); const a = getComputedStyle(i, '::after'); return { app: c.appearance, w: c.width, after: a.content, mask: (a.maskImage || a.webkitMaskImage || '').slice(0, 10) }; });
+  check(`${label}: v0.7: to-do checkboxes are custom (not the plain browser box)`, ck.app === 'none' && ck.w === '22px' && ck.after !== 'none' && /url/.test(ck.mask), JSON.stringify(ck));
+
+  // theme picker: 12 live preview cards that carry their own palette
+  await tab(page, 'set');
+  const cards = await page.$$eval('#themePicker .tcard', els => els.map(e => ({ id: e.dataset.themeId, look: e.querySelector('.pv-m')?.dataset.look, bg: getComputedStyle(e.querySelector('.pv-m')).backgroundColor })));
+  check(`${label}: v0.7: picker has 12 theme cards (Auto + 11) with live previews`, cards.length === 12 && cards.every(c => c.look), cards.map(c => c.id).join(','));
+  const distinct = new Set(cards.filter(c => c.id !== 'auto').map(c => c.bg));
+  check(`${label}: v0.7: each preview renders its own background colour`, distinct.size >= 9, [...distinct].length + ' distinct');
+  check(`${label}: v0.7: the four new themes are flagged New`, await page.locator('#themePicker .newtag').count() === 4);
+  for (const id of ['aurora', 'ocean', 'neon', 'mono']) {
+    await page.click(`#themePicker [data-theme-id=${id}]`);
+    const st = await page.evaluate(() => ({ look: document.documentElement.dataset.look, tone: document.documentElement.dataset.tone, img: getComputedStyle(document.body).backgroundImage !== 'none' }));
+    check(`${label}: v0.7: ${id} applies with its own tone and backdrop`, st.look === id && st.tone === (id === 'mono' ? 'light' : 'dark') && (id === 'mono' || st.img), JSON.stringify(st));
+    await tab(page, 'today'); await page.waitForTimeout(250); await page.axe(`today (${id} theme)`);
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    check(`${label}: v0.7: no sideways scrolling on Today in ${id}`, over <= 1, 'over ' + over);
+    await page.shot(`v07-today-${id}`); await tab(page, 'set');
+  }
+  await page.click('#themePicker [data-theme-id=dark]');
+  // no sideways scrolling anywhere
+  for (const t of ['ask', 'today', 'mail', 'board', 'lib', 'imp', 'set']) { await tab(page, t); await page.waitForTimeout(150); const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); check(`${label}: v0.7: no sideways scrolling on ${t}`, over <= 1, 'over ' + over); }
+  await tab(page, 'today'); await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(3000); await page.shot('v07-today'); await page.axe('today (dark, v0.7)');
+  await tab(page, 'board'); await page.shot('v07-board'); await page.axe('board (v0.7)');
+  await tab(page, 'lib'); await page.shot('v07-library'); await page.axe('library (v0.7)');
+  check(`${label}: v0.7: no page errors`, !page.errors.length, page.errors.join(' | ').slice(0, 300));
+  await ctx.close();
+}
+
 for (const [label, vp, m] of [['desktop', { width: 1366, height: 900 }, false], ['phone', { width: 390, height: 844 }, true]]) {
   if (process.env.ONLY && process.env.ONLY !== label) continue;
-  if (!process.env.MAILONLY) { await landing(label, vp, m); await app(label, vp, m); await configured(label, vp, m); }
-  if (!process.env.V06ONLY) await mailAssistant(label, vp, m);
-  await v06(label, vp, m);
+  if (!process.env.MAILONLY && !process.env.V07ONLY) { await landing(label, vp, m); await app(label, vp, m); await configured(label, vp, m); }
+  if (!process.env.V06ONLY && !process.env.V07ONLY) await mailAssistant(label, vp, m);
+  if (!process.env.V07ONLY) await v06(label, vp, m);
+  await v07(label, vp, m);
 }
 await browser.close();
 const fails = results.filter(r => !r.ok);

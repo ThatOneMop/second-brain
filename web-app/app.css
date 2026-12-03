@@ -1,24 +1,7 @@
-/* Second Brain v0.6 — design tokens + themes (html[data-look] is set by js/theme.js before first paint) */
-:root{--bg:#111318;--bg2:#15171d;--panel:#1a1d24;--card:#1a1d24;--field:#13151b;--line:#ffffff14;--line2:#ffffff26;--soft:#ffffff0b;--soft2:#ffffff14;--ink:#e8eaef;--muted:#a3a9b6;
-  --acc:#8b9bff;--acc2:#c4a4ff;--on-acc:#0b0e1a;--ok:#34d399;--warn:#f87171;--gold:#fbbf24;--hdr:#111318ee;--shadow:0 1px 2px #0006,0 8px 24px #0003;
-  --r:12px;--r-sm:9px;--side:236px;--safe-b:env(safe-area-inset-bottom,0px);color-scheme:dark}
-:root[data-look=light]{--bg:#f5f6f8;--bg2:#eceef2;--panel:#fff;--card:#fff;--field:#f3f4f7;--line:#0f172a14;--line2:#0f172a26;--soft:#0f172a08;--soft2:#0f172a0f;--ink:#14161b;--muted:#565d6b;
-  --acc:#4f46e5;--acc2:#7c3aed;--on-acc:#fff;--ok:#047857;--warn:#b91c1c;--gold:#a15c07;--hdr:#f5f6f8ee;--shadow:0 1px 2px #0f172a0f,0 6px 20px #0f172a0a;color-scheme:light}
-:root[data-look=midnight]{--bg:#0b1426;--bg2:#0e1930;--panel:#12203a;--card:#12203a;--field:#0b162b;--line:#9fb4d81c;--line2:#9fb4d838;--soft:#9fb4d80e;--soft2:#9fb4d81c;--ink:#e6edf7;--muted:#a3b5ce;
-  --acc:#4cc2ff;--acc2:#7ee0c3;--on-acc:#03121f;--hdr:#0b1426ee}
-:root[data-look=forest]{--bg:#0f1a15;--bg2:#12201a;--panel:#16261f;--card:#16261f;--field:#0e1813;--line:#c8e6d01a;--line2:#c8e6d033;--soft:#c8e6d00d;--soft2:#c8e6d01a;--ink:#e4efe8;--muted:#a4c0af;
-  --acc:#4ade80;--acc2:#bef264;--on-acc:#04220f;--hdr:#0f1a15ee}
-:root[data-look=sunset]{--bg:#1c1117;--bg2:#22141c;--panel:#2a1922;--card:#2a1922;--field:#1a0f15;--line:#ffd9e41a;--line2:#ffd9e433;--soft:#ffd9e40d;--soft2:#ffd9e41a;--ink:#fbeef2;--muted:#d5b3c0;
-  --acc:#fb923c;--acc2:#f472b6;--on-acc:#2a1004;--hdr:#1c1117ee}
-:root[data-look=paper]{--bg:#f6f1e7;--bg2:#eee6d6;--panel:#fffdf8;--card:#fffdf8;--field:#f3ede2;--line:#3b2f2017;--line2:#3b2f202b;--soft:#3b2f200a;--soft2:#3b2f2012;--ink:#2b2117;--muted:#66563f;
-  --acc:#9a3412;--acc2:#a16207;--on-acc:#fff;--ok:#166534;--warn:#b91c1c;--gold:#8a5a06;--hdr:#f6f1e7ee;--shadow:0 1px 2px #3b2f2012,0 6px 20px #3b2f200d;color-scheme:light}
-:root[data-look=contrast]{--bg:#000;--bg2:#000;--panel:#000;--card:#000;--field:#000;--line:#ffffffb3;--line2:#fff;--soft:#ffffff1f;--soft2:#ffffff33;--ink:#fff;--muted:#ececec;
-  --acc:#ffd400;--acc2:#5ce1ff;--on-acc:#000;--ok:#5cff9d;--warn:#ff8a8a;--gold:#ffd400;--hdr:#000;--shadow:none}
-:root[data-tone=dark][data-accent=emerald]{--acc:#34d399;--acc2:#22d3ee;--on-acc:#04111d}:root[data-tone=dark][data-accent=sunset]{--acc:#fb923c;--acc2:#f472b6;--on-acc:#1f0b05}:root[data-tone=dark][data-accent=grape]{--acc:#c084fc;--acc2:#818cf8;--on-acc:#13052a}
-:root[data-tone=light][data-accent=emerald]{--acc:#047857;--acc2:#0e7490;--on-acc:#fff}:root[data-tone=light][data-accent=sunset]{--acc:#c2410c;--acc2:#be185d;--on-acc:#fff}:root[data-tone=light][data-accent=grape]{--acc:#7e22ce;--acc2:#4338ca;--on-acc:#fff}
+/* Second Brain — base layers. Theme palettes: themes.css. v0.7 design system (buttons, cards, checks, layout): ds.css (loaded last). */
 *{box-sizing:border-box}
 html,body{margin:0}
-body{font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1000px 500px at 0% -10%,var(--glow1),transparent),radial-gradient(800px 400px at 100% 0%,var(--glow2),transparent),var(--bg);background-attachment:fixed;color:var(--ink);min-height:100vh;-webkit-tap-highlight-color:transparent}
+body{font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg-img,none),var(--bg);background-attachment:fixed;color:var(--ink);min-height:100vh;-webkit-tap-highlight-color:transparent}
 a{color:var(--acc)}
 code{background:var(--soft);padding:1px 5px;border-radius:6px;font-size:.92em}
 .hidden{display:none!important}.muted{color:var(--muted)}.small{font-size:13px}.center{text-align:center}
@@ -244,7 +227,6 @@ h3>.ic{color:var(--acc)}
 .card{border-radius:var(--r);box-shadow:var(--shadow);padding:18px}
 .card.hero{background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 14%,var(--card)),color-mix(in srgb,var(--acc2) 10%,var(--card)))}
 button,.btn{border-radius:var(--r-sm);padding:8px 14px;min-height:38px;font-weight:620;transition:background-color .15s,border-color .15s,filter .15s,transform .08s,color .15s;line-height:1.2}
-button:not(.ghost):not(.warn):not(.iconbtn):not(:disabled):hover,.btn:not(.ghost):hover{filter:brightness(1.08)}
 button.ghost,.btn.ghost{background:transparent;border:1px solid var(--line2);color:var(--ink)}
 button.ghost:not(:disabled):hover,.btn.ghost:hover{background:var(--soft2)}
 button.warn{background:color-mix(in srgb,var(--warn) 12%,transparent);border:1px solid color-mix(in srgb,var(--warn) 40%,transparent)}

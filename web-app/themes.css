@@ -1,0 +1,121 @@
+/* Second Brain v0.7 — themes. Each theme is a real palette (surfaces, ink, accent pair, semantic colours) + ambient backdrop.
+   html[data-look] is set by js/theme.js before first paint. Selectors are NOT :root-only so the picker's preview cards
+   (which carry their own data-look) render with the genuine palette. Contrast is unit-tested (tests-js/themes.test.mjs). */
+:root,[data-look=dark]{
+  --bg:#0e1016;--bg2:#12151c;--panel:#171a22;--card:#181b24;--field:#0f1118;--hdr:#0e1016ea;
+  --line:#ffffff14;--line2:#ffffff26;--soft:#ffffff0a;--soft2:#ffffff14;
+  --ink:#eceef4;--muted:#a7adbb;
+  --acc:#8b9bff;--acc2:#c4a4ff;--on-acc:#0b0e1a;--ok:#34d399;--warn:#ff8585;--gold:#fbbf24;
+  --glow1:#6366f130;--glow2:#a855f720;
+  --bg-img:radial-gradient(900px 480px at 0% -8%,var(--glow1),transparent 70%),radial-gradient(760px 420px at 100% 0%,var(--glow2),transparent 70%);
+  --hero:linear-gradient(135deg,color-mix(in srgb,var(--acc) 20%,var(--card)),color-mix(in srgb,var(--acc2) 16%,var(--card)));
+  --btn-bg:linear-gradient(180deg,color-mix(in srgb,var(--acc) 92%,#fff),var(--acc));
+  --btn-shadow:0 1px 0 #ffffff55 inset,0 1px 2px #0006,0 6px 16px -6px color-mix(in srgb,var(--acc) 60%,transparent);
+  --shadow:0 1px 2px #0006,0 10px 28px -10px #0008;--shadow-lg:0 24px 60px -12px #000a;
+  --r:14px;--r-sm:10px;--r-btn:11px;--head-font:inherit;--head-weight:750;--card-bd:var(--line);--ring-track:#ffffff1c;
+  --side:244px;--safe-b:env(safe-area-inset-bottom,0px);color-scheme:dark}
+
+[data-look=light]{
+  --bg:#f3f4f9;--bg2:#eaecf4;--panel:#ffffff;--card:#ffffff;--field:#f3f4f9;--hdr:#f3f4f9ea;
+  --line:#1b1f3a14;--line2:#1b1f3a2b;--soft:#1b1f3a08;--soft2:#1b1f3a10;
+  --ink:#141629;--muted:#545a70;
+  --acc:#4338ca;--acc2:#7c3aed;--on-acc:#ffffff;--ok:#047857;--warn:#b91c1c;--gold:#935100;
+  --glow1:#6366f126;--glow2:#c084fc1f;
+  --btn-bg:linear-gradient(180deg,color-mix(in srgb,var(--acc) 88%,#fff),var(--acc));
+  --btn-shadow:0 1px 0 #ffffff40 inset,0 1px 2px #1b1f3a33,0 6px 14px -6px color-mix(in srgb,var(--acc) 55%,transparent);
+  --shadow:0 1px 2px #1b1f3a10,0 8px 24px -10px #1b1f3a26;--shadow-lg:0 24px 50px -12px #1b1f3a40;--ring-track:#1b1f3a14;color-scheme:light}
+
+[data-look=midnight]{
+  --bg:#080f22;--bg2:#0b152e;--panel:#101c3a;--card:#0f1b38;--field:#091328;--hdr:#080f22ea;
+  --line:#8fa8e61c;--line2:#8fa8e638;--soft:#8fa8e60e;--soft2:#8fa8e61a;
+  --ink:#e8eefc;--muted:#a9b8d8;
+  --acc:#7aa2ff;--acc2:#b794ff;--on-acc:#050b1d;--ok:#4ade80;--warn:#ff8a8a;--gold:#fcd34d;
+  --glow1:#3b5bff3d;--glow2:#8b5cf62b;
+  --bg-img:radial-gradient(1000px 520px at 15% -12%,var(--glow1),transparent 70%),radial-gradient(700px 420px at 95% 5%,var(--glow2),transparent 70%),radial-gradient(500px 300px at 50% 110%,#1d4ed822,transparent 70%)}
+
+[data-look=forest]{
+  --bg:#0a1510;--bg2:#0e1c15;--panel:#13251b;--card:#122219;--field:#0a140f;--hdr:#0a1510ea;
+  --line:#b7e6c71a;--line2:#b7e6c733;--soft:#b7e6c70d;--soft2:#b7e6c71a;
+  --ink:#e6f2ea;--muted:#a6c4b0;
+  --acc:#5be08d;--acc2:#c4f06b;--on-acc:#03200e;--ok:#5be08d;--warn:#ff9a8a;--gold:#f7d154;
+  --glow1:#22c55e2b;--glow2:#a3e63520;
+  --bg-img:radial-gradient(900px 500px at 0% -10%,var(--glow1),transparent 70%),radial-gradient(700px 420px at 100% 100%,var(--glow2),transparent 70%)}
+
+[data-look=sunset]{
+  --bg:#1a0e14;--bg2:#21121a;--panel:#2b1721;--card:#2a1620;--field:#190d13;--hdr:#1a0e14ea;
+  --line:#ffd0e01a;--line2:#ffd0e033;--soft:#ffd0e00d;--soft2:#ffd0e01a;
+  --ink:#fdeef3;--muted:#dcb7c5;
+  --acc:#ff9a4d;--acc2:#ff74ad;--on-acc:#2a0f03;--ok:#6ee7a8;--warn:#ff8f8f;--gold:#ffd166;
+  --glow1:#fb6a2b33;--glow2:#ec489a2b;
+  --bg-img:radial-gradient(1000px 520px at 85% -12%,var(--glow1),transparent 70%),radial-gradient(800px 460px at 0% 0%,var(--glow2),transparent 70%),linear-gradient(180deg,transparent 60%,#ff7a3d12)}
+
+[data-look=paper]{
+  --bg:#f4eee0;--bg2:#ece3d0;--panel:#fffdf6;--card:#fffdf6;--field:#f4eee0;--hdr:#f4eee0ea;
+  --line:#4a3a2217;--line2:#4a3a2230;--soft:#4a3a220a;--soft2:#4a3a2213;
+  --ink:#2a2014;--muted:#645439;
+  --acc:#9a3412;--acc2:#7c5a05;--on-acc:#ffffff;--ok:#166534;--warn:#b42318;--gold:#855200;
+  --glow1:#d9770622;--glow2:#92400e14;
+  --btn-bg:linear-gradient(180deg,color-mix(in srgb,var(--acc) 90%,#fff),var(--acc));
+  --btn-shadow:0 1px 0 #ffffff33 inset,0 1px 2px #4a3a2233,0 6px 14px -6px color-mix(in srgb,var(--acc) 50%,transparent);
+  --shadow:0 1px 2px #4a3a2214,0 8px 22px -10px #4a3a2230;--shadow-lg:0 24px 50px -12px #4a3a2244;--ring-track:#4a3a2216;
+  --head-font:ui-serif,Georgia,"Times New Roman",serif;--head-weight:700;color-scheme:light}
+
+[data-look=contrast]{
+  --bg:#000000;--bg2:#000000;--panel:#000000;--card:#000000;--field:#000000;--hdr:#000000;
+  --line:#ffffffb3;--line2:#ffffff;--soft:#ffffff1f;--soft2:#ffffff33;
+  --ink:#ffffff;--muted:#ececec;
+  --acc:#ffd400;--acc2:#5ce1ff;--on-acc:#000000;--ok:#5cff9d;--warn:#ff9a9a;--gold:#ffd400;
+  --glow1:#00000000;--glow2:#00000000;--bg-img:none;
+  --hero:#000;--btn-bg:var(--acc);--btn-shadow:none;--shadow:none;--shadow-lg:none;--card-bd:#fff;--ring-track:#ffffff55}
+
+/* ---- new in v0.7 ---- */
+[data-look=aurora]{
+  --bg:#060a14;--bg2:#0a1020;--panel:#0f1729;--card:#0e1628;--field:#070c18;--hdr:#060a14e6;
+  --line:#9ff0e022;--line2:#9ff0e03d;--soft:#9ff0e00e;--soft2:#9ff0e01c;
+  --ink:#eaf6f6;--muted:#a3bcc6;
+  --acc:#5eead4;--acc2:#c4b5fd;--on-acc:#031a17;--ok:#4ade80;--warn:#ff8f9a;--gold:#fcd34d;
+  --glow1:#14b8a640;--glow2:#8b5cf63d;
+  --bg-img:radial-gradient(760px 420px at 8% -6%,#10b9813d,transparent 70%),radial-gradient(900px 520px at 62% -16%,var(--glow2),transparent 70%),radial-gradient(700px 400px at 100% 8%,var(--glow1),transparent 70%),radial-gradient(900px 400px at 50% 120%,#5b21b62b,transparent 70%);
+  --hero:linear-gradient(120deg,#0f766e66,#6d28d955 58%,#0e749044);
+  --btn-bg:linear-gradient(120deg,#5eead4,#a5f3c8 55%,#c4b5fd);
+  --btn-shadow:0 1px 0 #ffffff66 inset,0 8px 22px -8px #5eead480}
+
+[data-look=ocean]{
+  --bg:#031820;--bg2:#05202b;--panel:#08303e;--card:#072a37;--field:#04202a;--hdr:#031820ea;
+  --line:#8fe3f51c;--line2:#8fe3f538;--soft:#8fe3f50e;--soft2:#8fe3f51b;
+  --ink:#e6f8fc;--muted:#a2cbd6;
+  --acc:#2dd4ee;--acc2:#6ee7b7;--on-acc:#00212a;--ok:#6ee7b7;--warn:#ff9494;--gold:#ffd166;
+  --glow1:#06b6d43a;--glow2:#10b98126;
+  --bg-img:radial-gradient(1100px 520px at 50% -18%,var(--glow1),transparent 70%),radial-gradient(800px 420px at 100% 100%,var(--glow2),transparent 70%),linear-gradient(180deg,transparent 55%,#0891b214);
+  --hero:linear-gradient(135deg,#0e7490 -20%,#064e5e 55%,#0a3f4d);
+  --btn-bg:linear-gradient(180deg,#5ae3f6,#22c7e3)}
+
+[data-look=neon]{
+  --bg:#08040f;--bg2:#0d0618;--panel:#140a24;--card:#120922;--field:#0a0514;--hdr:#08040fea;
+  --line:#ff4df033;--line2:#ff4df059;--soft:#ff4df010;--soft2:#ff4df01f;
+  --ink:#f6ecff;--muted:#c9aee6;
+  --acc:#ff4df0;--acc2:#22e5ff;--on-acc:#1a0020;--ok:#3dffa2;--warn:#ff7a90;--gold:#ffe14d;
+  --glow1:#ff2bd633;--glow2:#00e5ff2e;
+  --bg-img:linear-gradient(#ff4df00b 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,#22e5ff09 1px,transparent 1px) 0 0/44px 44px,radial-gradient(820px 460px at 0% -10%,var(--glow1),transparent 70%),radial-gradient(760px 420px at 100% 0%,var(--glow2),transparent 70%);
+  --hero:linear-gradient(135deg,#ff4df03a,#22e5ff2a 70%,#120922);
+  --btn-bg:linear-gradient(90deg,#ff4df0,#ff7ae8 55%,#22e5ff);
+  --btn-shadow:0 0 0 1px #ffffff40 inset,0 0 18px #ff4df088,0 6px 22px -6px #ff4df0aa;
+  --shadow:0 0 0 1px #ff4df022,0 10px 30px -10px #ff4df055;--shadow-lg:0 0 40px #ff4df044,0 24px 60px -12px #000c;
+  --r:10px;--r-sm:7px;--r-btn:8px;--head-font:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--head-weight:700;--card-bd:#ff4df044;--ring-track:#ff4df030}
+
+[data-look=mono]{
+  --bg:#f1f1ee;--bg2:#e7e7e3;--panel:#ffffff;--card:#ffffff;--field:#f6f6f3;--hdr:#f1f1eef0;
+  --line:#0a0a0a26;--line2:#0a0a0a99;--soft:#0a0a0a09;--soft2:#0a0a0a14;
+  --ink:#0a0a0a;--muted:#4a4a52;
+  --acc:#0a0a0a;--acc2:#3a3a44;--on-acc:#ffffff;--ok:#146c2e;--warn:#b42318;--gold:#7a4b00;
+  --glow1:#00000000;--glow2:#00000000;
+  --bg-img:radial-gradient(#0a0a0a16 1px,transparent 1.2px) 0 0/18px 18px;
+  --hero:#ffffff;--btn-bg:var(--acc);--btn-shadow:3px 3px 0 #0a0a0a55;
+  --shadow:3px 3px 0 #0a0a0a26;--shadow-lg:6px 6px 0 #0a0a0a33;
+  --r:4px;--r-sm:3px;--r-btn:4px;--head-font:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--head-weight:700;--card-bd:#0a0a0a66;--ring-track:#0a0a0a1a;color-scheme:light}
+
+/* optional accent colours (Pro) keep working on top of any theme */
+:root[data-tone=dark][data-accent=emerald]{--acc:#34d399;--acc2:#22d3ee;--on-acc:#04111d}:root[data-tone=dark][data-accent=sunset]{--acc:#fb923c;--acc2:#f472b6;--on-acc:#1f0b05}:root[data-tone=dark][data-accent=grape]{--acc:#c084fc;--acc2:#818cf8;--on-acc:#13052a}
+:root[data-tone=light][data-accent=emerald]{--acc:#047857;--acc2:#0e7490;--on-acc:#fff}:root[data-tone=light][data-accent=sunset]{--acc:#c2410c;--acc2:#be185d;--on-acc:#fff}:root[data-tone=light][data-accent=grape]{--acc:#7e22ce;--acc2:#4338ca;--on-acc:#fff}
+/* a custom accent re-derives the gradient button so it follows the accent */
+:root[data-accent]{--btn-bg:linear-gradient(180deg,color-mix(in srgb,var(--acc) 90%,#fff),var(--acc))}

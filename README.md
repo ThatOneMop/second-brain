@@ -10,7 +10,7 @@ One app that reads your chats from **ChatGPT, Claude, Gemini, Grok, Copilot, Per
 - 📬 **Email sorter (new in v0.5):** bring in Gmail (Takeout), Apple Mail, Thunderbird or Outlook email (`.mbox`, `.eml`, `.zip`). It's sorted **on your device** into ⚡ Needs you, School, Sport / Swim, Moto, Personal, Receipts, Newsletters, Promotions and Spam-ish — each with *why* — plus a one-line summary, the to-dos people asked of you (straight onto your to-do list) and a reply draft you copy. **It never sends email.**
 - 🤖 **Assistant (new in v0.5):** *"plan my day"*, *"remind me to email coach by Friday"*, *"done: air filter"*, *"note: …"*, *"which emails need a reply?"*, *"summarise this week"* — with Undo and sources. Press **N** (or ＋) anywhere for quick capture.
 - ✅ **Chief of Staff:** to-dos with due dates pulled from your chats ("by Friday", "next week", "due 12/3"), reminders, a **status board** per area, "what changed since last time", and a weekly digest.
-- 🎨 **New look (v0.6):** a calmer design with line icons instead of emoji, a sidebar on big screens, and **8 themes** — Auto, Light, Dark, Midnight, Forest, Sunset, Paper and High contrast (Settings → Appearance, or the Theme button). Saved on each device.
+- 🎨 **Layout, buttons and themes (v0.7):** a **Today dashboard** (greeting, progress ring for your to-dos, stat tiles, a dated timeline and areas), card-based pages with more breathing room, a proper **button set** (primary, secondary, quiet, danger, sizes, hover/press/focus, animated checkboxes, clearer PRO badges) and **11 themes** — Auto, Dark, Light, **Aurora, Ocean, Neon, Mono**, Midnight, Forest, Sunset, Paper and High contrast. The picker shows a live mini-preview of each. Every theme is unit-tested for WCAG AA contrast. Saved on each device.
 - ✉️ **Send replies and texts (v0.6):** from 📬 Mail press **Review & send** (or **New email** / **New text**). The review screen shows exactly who it goes to; nothing goes out until you press **Send**. Free: hand it to your own email app or your phone's messages app. Pro: send directly with your own Gmail, SMTP (desktop app) or Twilio (desktop app) — with an **Undo** window.
 - 📱 **Phone + computer:** install it like an app, works offline — or use the **desktop app** for Windows, Mac and Linux.
 - ⭐ **Free or Pro:** everything core is free (up to 1,000 notes). **Pro** (A$29 one-off, *coming soon*) adds unlimited notes, the AI brain, a weekly review, encrypted backups, accent colours and direct sending (Gmail, SMTP, Twilio). See [Free vs Pro](#free-vs-pro).
@@ -219,7 +219,7 @@ pyinstaller --onefile --name SecondBrain --add-data "web:web" --add-data "web-ap
 | Smart search on your device (understands meaning) | ✅ | ✅ |
 | To-dos with due dates, reminders, status board, "what changed" | ✅ | ✅ |
 | Desktop app (Windows, Mac, Linux) | ✅ | ✅ |
-| Backup, restore, Markdown export, 8 themes (Auto, Light, Dark, Midnight, Forest, Sunset, Paper, High contrast) | ✅ | ✅ |
+| Backup, restore, Markdown export, 11 themes (Auto, Dark, Light, Aurora, Ocean, Neon, Mono, Midnight, Forest, Sunset, Paper, High contrast) | ✅ | ✅ |
 | ✉️ Review & send through your own email app or phone's messages app | ✅ | ✅ |
 | 📬 Email import (.mbox/.eml/Takeout), on-device sorting, rules, summaries, to-dos, reply drafts | ✅ | ✅ |
 | 🤖 Assistant actions, plan my day, week recap, quick capture | ✅ | ✅ |

@@ -47,6 +47,12 @@ See RESEARCH.md and PLAN.md.
 - Billing: separate **yearly** licence (signed SB1 key with an expiry date, checked offline), 14-day free preview per
   device, renewal reminder 30 days before the end. Checkout "Coming soon".
 
+### v0.7 status (3 Dec 2026) — layout, buttons, themes
+- Done: design system layer (`web-app/ds.css`) on top of the token themes (`web-app/themes.css`): primary / secondary / quiet / danger buttons, sizes, hover / press / focus states, animated custom checkboxes, gold PRO badge, one radius + spacing scale.
+- Done: Today dashboard — greeting header with a progress ring, five stat tiles (overdue, due today, next 7 days, emails that need you, notes), plan, grouped to-dos as cards, a dated timeline, decisions and an areas list; two-column grid on wide screens, single column on phones. Pages get headers; library, board and settings are cards and a grid; designed empty states.
+- Done: 11 themes — new Aurora, Ocean, Neon and Mono; Midnight, Forest, Sunset, Paper, High contrast and Dark/Light retuned with real palettes and backdrops. The picker renders live mini-previews with each theme's own colours. `tests-js/themes.test.mjs` checks every text/surface pair for WCAG AA.
+- Critic rounds and scores are in docs/VERIFICATION-v0.7.md.
+
 ### v0.6 status (3 Dec 2026) — new look + sending
 - Done: redesign — Lucide line icons (ISC, bundled, offline) instead of emoji on buttons/tabs/headings; sidebar on wide screens, bottom bar on phones; calmer cards, focus rings, empty states.
 - Done: 8 themes (Auto, Light, Dark, Midnight, Forest, Sunset, Paper, High contrast) — free, saved per device, picker in Settings + a Theme menu; each passes axe colour-contrast checks. Pro accents layer on top.

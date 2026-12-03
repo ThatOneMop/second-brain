@@ -15,7 +15,9 @@
 <meta name="apple-mobile-web-app-title" content="Second Brain">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://openrouter.ai https://gmail.googleapis.com http://127.0.0.1:* http://localhost:* http://*:11434; worker-src 'self'; manifest-src 'self'">
 <script src="js/theme.js"></script>
+<link rel="stylesheet" href="themes.css">
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="ds.css">
 </head>
 <body data-tab="ask">
 <a class="skip" href="#main">Skip to content</a>
@@ -74,21 +76,29 @@
 </section>
 
 <section id="today" class="tab" aria-labelledby="hello">
-  <h2 id="hello">Today</h2>
-  <div id="planCard" class="card plan hidden" aria-labelledby="planH"></div>
-  <div id="changes" class="card changes hidden" aria-labelledby="chH"></div>
-  <div class="card todos">
-    <div class="todohead"><h3 id="todoH"><i data-i="list-checks"></i> To-dos <span id="ntasks" class="pill"></span></h3>
-      <div class="row-btns tight"><button id="remindBtn" class="ghost small-btn"><i data-i="bell"></i> Remind me</button><button id="icsBtn" class="ghost small-btn"><i data-i="calendar-plus"></i> Add to calendar <span class="lock pro-lock">PRO</span></button></div></div>
-    <form id="todoForm" class="todoform" autocomplete="off"><input id="todoText" placeholder="Add a to-do… e.g. Email coach by Friday" aria-label="New to-do"><button>Add</button></form>
-    <div id="todoGroups"></div>
+  <div class="card today-hero">
+    <div class="th-text"><p class="eyebrow" id="helloDate"></p><h2 id="hello">Today</h2><p class="th-sub" id="helloSub"></p></div>
+    <div class="ringwrap"><div id="todayRing" class="ring" role="img" aria-label="To-do progress"></div></div>
+  </div>
+  <div id="tiles" class="tiles" aria-label="At a glance"></div>
+  <div class="today-grid">
+    <div class="tg-main">
+      <div id="planCard" class="card plan hidden" aria-labelledby="planH"></div>
+      <div id="changes" class="card changes hidden" aria-labelledby="chH"></div>
+      <div class="card todos">
+        <div class="todohead"><h3 id="todoH"><i data-i="list-checks"></i> To-dos <span id="ntasks" class="pill"></span></h3>
+          <div class="row-btns tight"><button id="remindBtn" class="ghost small-btn"><i data-i="bell"></i> Remind me</button><button id="icsBtn" class="ghost small-btn"><i data-i="calendar-plus"></i> Add to calendar <span class="lock pro-lock">PRO</span></button></div></div>
+        <form id="todoForm" class="todoform" autocomplete="off"><input id="todoText" placeholder="Add a to-do… e.g. Email coach by Friday" aria-label="New to-do"><button><i data-i="plus"></i> Add</button></form>
+        <div id="todoGroups"></div>
+      </div>
+      <div class="card areas"><h3><i data-i="layout-dashboard"></i> Your areas</h3><div id="glance" class="glance"></div></div>
+    </div>
+    <aside class="tg-side" aria-label="Coming up and areas">
+      <div class="card"><h3><i data-i="calendar"></i> Coming up</h3><div id="upcoming" class="timeline"></div></div>
+      <div class="card"><h3><i data-i="compass"></i> Decisions &amp; rules</h3><ul id="decisions" class="list decisions"></ul></div>
+    </aside>
   </div>
   <div id="weekly" class="card weekly pro"></div>
-  <div id="glance" class="glance"></div>
-  <div class="grid3 two">
-    <div class="card"><h3><i data-i="calendar"></i> Coming up</h3><ul id="upcoming" class="list"></ul></div>
-    <div class="card"><h3><i data-i="compass"></i> Decisions &amp; rules</h3><ul id="decisions" class="list"></ul></div>
-  </div>
 </section>
 
 <section id="mail" class="tab" aria-labelledby="mailH">
@@ -113,13 +123,13 @@
 </section>
 
 <section id="board" class="tab" aria-labelledby="boardH">
-  <h2 id="boardH">Status board <small id="boardSum"></small></h2>
-  <p class="muted small">Every area at a glance: <span class="dot attention"></span> needs attention (something overdue) · <span class="dot active"></span> active (notes in the last 2 weeks) · <span class="dot quiet"></span> quiet.</p>
+  <div class="pagehead"><span class="phic" aria-hidden="true"><i data-i="layout-dashboard"></i></span><div><h2 id="boardH">Status board <small id="boardSum"></small></h2><p class="phsub">Every area at a glance, so nothing quietly goes stale.</p></div></div>
+  <p class="legend"><span class="dot attention"></span> needs attention (something overdue) <span class="dot active"></span> active (notes in the last 2 weeks) <span class="dot quiet"></span> quiet.</p>
   <div id="boardGrid" class="board"></div>
 </section>
 
 <section id="lib" class="tab" aria-label="Library">
-  <h2>Library <small id="ndocs"></small></h2>
+  <div class="pagehead"><span class="phic" aria-hidden="true"><i data-i="library"></i></span><div><h2>Library <small id="ndocs"></small></h2><p class="phsub">Everything you have imported, sorted by project, area and resource.</p></div></div>
   <div class="seg" id="para"></div>
   <div id="areachips" class="chips"></div>
   <div id="tagchips" class="chips"></div>
@@ -129,7 +139,7 @@
 </section>
 
 <section id="imp" class="tab" aria-label="Import">
-  <h2>Add your data</h2>
+  <div class="pagehead"><span class="phic" aria-hidden="true"><i data-i="download"></i></span><div><h2>Add your data</h2><p class="phsub">Drop in exports from your AI apps, your notes, or a whole folder. It all stays on this device.</p></div></div>
   <div class="card">
     <label id="drop" class="drop" for="files"><span class="eic" aria-hidden="true"><i data-i="upload"></i></span><b>Drop files here</b> or tap to choose<br><small>zip · json · html · csv · md · txt · js — exports from any AI app, or notes</small></label>
     <input type="file" id="files" multiple class="sr" aria-label="Choose files to import">
@@ -145,7 +155,7 @@
 </section>
 
 <section id="set" class="tab" aria-label="Settings">
-  <h2>Settings</h2>
+  <div class="pagehead"><span class="phic" aria-hidden="true"><i data-i="settings"></i></span><div><h2>Settings</h2><p class="phsub">Plan, appearance, privacy and sending. Saved on this device.</p></div></div>
   <div class="card pro" id="procard">
     <h3><i data-i="star"></i> <span data-brand>Second Brain</span> Pro <span id="proStatus" class="pill"></span></h3>
     <div id="proFree">
@@ -256,7 +266,7 @@
   </div>
   <div class="card danger"><h3><i data-i="trash-2"></i> Start fresh</h3><button id="wipe" class="warn">Delete everything on this device</button></div>
   <footer class="links" id="links"></footer>
-  <p class="muted small center"><span data-brand>Second Brain</span> v0.6 · runs fully in your browser · no account</p>
+  <p class="muted small center"><span data-brand>Second Brain</span> v0.7 · runs fully in your browser · no account</p>
 </section>
 </main>
 

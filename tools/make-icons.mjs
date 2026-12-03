@@ -8,7 +8,8 @@ upload lock trash-2 file-text pencil refresh-cw clock school waves bike receipt 
 printer pin flame party-popper circle-check triangle-alert arrow-right arrow-left chevron-left chevron-down smartphone send-horizontal
 thumbs-up thumbs-down circle-help heart-handshake pen-line moon contrast trees sunset log-out eye mail-plus message-square-plus
 file-down hard-drive power key-round list-checks notebook-pen filter rotate-ccw timer shield-check info circle-x circle ellipsis
-house menu sun-moon gamepad-2 cloud-off wand-sparkles book-open inbox square-pen mail-open`.split(/\s+/).filter(Boolean);
+house menu sun-moon gamepad-2 cloud-off wand-sparkles book-open inbox square-pen mail-open
+chevron-right crown circle-alert calendar-check calendar-days clipboard-check notebook sparkle flag search-x circle-dashed layers`.split(/\s+/).filter(Boolean);
 const ver = JSON.parse(readFileSync(DIR + '/package.json', 'utf8')).version;
 const out = {};
 for (const n of [...new Set(NAMES)]) {

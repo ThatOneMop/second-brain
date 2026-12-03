@@ -212,19 +212,54 @@ $$('#tabs button').forEach(b => b.onclick = () => show(b.dataset.tab));
 
 // ---------- Today ----------
 function li(text, it, pre = '') { return `<li>${pre}${esc(text)}<small><a data-id="${esc(it.id)}" data-open="1">${esc(it.title)}</a> · ${esc(it.area)}</small></li>`; }
+// Areas get a stable icon and hue so the board, areas card and tiles feel like one family.
+const AREA_ICON = { 'Game Dev': 'gamepad-2', Moto: 'bike', Swim: 'waves', School: 'school', Fitness: 'zap', 'Mech Arena': 'bot', 'Side Hustles': 'sparkles', Planner: 'calendar', 'AI Setup': 'brain', News: 'newspaper' };
+const areaHue = a => { let h = 0; for (const c of String(a)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+const areaChip = a => `<span class="achip" style="--h:${areaHue(a)}" aria-hidden="true">${icon(AREA_ICON[a] || 'notebook')}</span>`;
+const emptyState = (ic, title, text, extra = '') => `<div class="empty-s"><span class="eic" aria-hidden="true">${icon(ic)}</span><b>${title}</b><p>${text}</p>${extra}</div>`;
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+function ringSvg(pct) {
+  const R = 44, C = 2 * Math.PI * R, off = C * (1 - pct / 100);
+  return `<svg viewBox="0 0 112 112" class="ringsvg" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--acc)"/><stop offset="1" stop-color="var(--acc2)"/></linearGradient></defs>
+    <circle cx="56" cy="56" r="${R}" class="rtrack"/><circle cx="56" cy="56" r="${R}" class="rfill" stroke="url(#rg)" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/></svg>`;
+}
+function renderSummary() {
+  const g = grouped(items), open = items.filter(t => !t.done && t.bucket !== 'old'), done = items.filter(t => t.done).length, total = open.length + done;
+  const pct = total ? Math.round(done / total * 100) : 0, needYou = mailState.counts.Action || 0;
+  const hr = new Date().getHours(), name = store.settings.ownerName ? ', ' + store.settings.ownerName : '';
+  $('#hello').textContent = `${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}${name}`;
+  $('#helloDate').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  const hot = g.overdue.length + g.today.length;
+  $('#helloSub').textContent = !total ? 'Nothing on your list yet. Add a to-do, or import some notes.' : hot ? `${plural(g.overdue.length, 'thing')} overdue and ${g.today.length} due today. Start with the first one.` : open.length ? `Nothing urgent. ${plural(open.length, 'to-do')} open.` : 'All caught up. Enjoy it.';
+  const ring = $('#todayRing'); ring.innerHTML = ringSvg(pct) + `<div class="rcenter"><b>${pct}%</b><span>${done} of ${total} done</span></div>`;
+  ring.setAttribute('aria-label', `To-do progress: ${done} of ${total} done`);
+  const tile = (cls, ic, n, label, attrs) => `<button type="button" class="tile ${cls}" ${attrs}><span class="tic">${icon(ic)}</span><b>${n}</b><span class="tl">${label}</span></button>`;
+  $('#tiles').innerHTML = tile('t-over', 'triangle-alert', g.overdue.length, 'Overdue', 'data-jump="overdue"') + tile('t-today', 'sun', g.today.length, 'Due today', 'data-jump="today"') +
+    tile('t-week', 'calendar-days', g.week.length, 'Next 7 days', 'data-jump="week"') + tile('t-mail', 'mail', needYou, 'Emails need you', 'data-jump="mail"') + tile('t-notes', 'notebook', noteDocs().length, 'Notes', 'data-jump="lib"');
+}
+$('#tiles').addEventListener('click', e => {
+  const b = e.target.closest('[data-jump]'); if (!b) return; const k = b.dataset.jump;
+  if (k === 'mail') { mailUI.view.cat = 'Action'; show('mail'); return; } if (k === 'lib') { show('lib'); return; }
+  const el = $(`#todoGroups .grp.${k}`); const d = el?.closest('details'); if (d) d.open = true; (el || $('#todoGroups')).scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+function renderTimeline() {
+  const now = new Date(), t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()), dayN = d => Math.round((new Date(d + 'T00:00') - t0) / 864e5);
+  const gs = [['This week', x => dayN(x.date) <= 7], ['Next two weeks', x => dayN(x.date) <= 21], ['Later', () => true]], seen = new Set(), out = [];
+  for (const [label, test] of gs) {
+    const list = brief.upcoming.filter(x => !seen.has(x) && test(x)); list.forEach(x => seen.add(x)); if (!list.length) continue;
+    out.push(`<div class="tl-grp"><h4>${label}</h4><ol class="tl-list">${list.slice(0, label === 'Later' ? 3 : 4).map(x => { const d = new Date(x.date + 'T00:00'), n = dayN(x.date);
+      return `<li class="tl-item${n <= 7 ? ' soon' : ''}"><span class="tl-date"><b>${d.getDate()}</b><small>${d.toLocaleDateString(undefined, { month: 'short' })}</small></span><div class="tl-body"><p>${esc(x.text)}</p><small><a data-id="${esc(x.id)}" data-open="1">${esc(x.title)}</a> · ${esc(x.area)}</small></div></li>`; }).join('')}</ol></div>`);
+  }
+  $('#upcoming').innerHTML = out.join('') || emptyState('calendar', 'Nothing dated yet', 'Dates in your notes, like “by 12 Dec”, show up here.');
+}
 function renderToday() {
-  const hr = new Date().getHours();
-  const name = store.settings.ownerName ? ', ' + store.settings.ownerName : '';
-  $('#hello').textContent = `${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}${name} · ${new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}`;
-  renderPlan();
+  renderSummary(); renderPlan();
   const counts = noteDocs().reduce((a, d) => (a[d.area] = (a[d.area] || 0) + 1, a), {});
   const tcount = openItems().reduce((a, t) => (a[t.area] = (a[t.area] || 0) + 1, a), {});
-  $('#glance').innerHTML = Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([a, n]) => `<button class="gcard" data-area="${esc(a)}"><b>${esc(a)}</b><small>${n} note${n === 1 ? '' : 's'}${tcount[a] ? ` · ${tcount[a]} task${tcount[a] === 1 ? '' : 's'}` : ''}</small></button>`).join('');
+  $('#glance').innerHTML = Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([a, n]) => `<button class="gcard" data-area="${esc(a)}">${areaChip(a)}<span class="gt"><b>${esc(a)}</b><small>${n} note${n === 1 ? '' : 's'}${tcount[a] ? ` · ${tcount[a]} task${tcount[a] === 1 ? '' : 's'}` : ''}</small></span>${icon('chevron-right')}</button>`).join('') || emptyState('layers', 'No areas yet', 'Import notes and they sort themselves into areas.');
   $$('#glance .gcard').forEach(g => g.onclick = () => { show('ask'); ask(`Summary of ${g.dataset.area}`); });
-  const soon = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
-  renderTodos(); renderChanges();
-  $('#upcoming').innerHTML = brief.upcoming.map(t => li(t.text, t, `<span class="when">${t.date <= soon ? icon('flame', 'xs') + ' ' : ''}${new Date(t.date + 'T00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: t.date.slice(0, 4) === String(new Date().getFullYear()) ? undefined : 'numeric' })}</span>`)).join('') || '<li class="muted">Nothing dated in the next 6 months.</li>';
-  $('#decisions').innerHTML = brief.decisions.map(t => li(t.text, t)).join('') || '<li class="muted">Lines starting with <code>Decision:</code> or <code>Rule:</code> show up here.</li>';
+  renderTodos(); renderChanges(); renderTimeline();
+  $('#decisions').innerHTML = brief.decisions.map(t => li(t.text, t)).join('') || `<li class="none">${emptyState('compass', 'No decisions yet', 'Lines starting with <code>Decision:</code> or <code>Rule:</code> show up here.')}</li>`;
   renderWeekly();
 }
 function renderPlan() {
@@ -240,7 +275,7 @@ function renderPlan() {
 const OPEN_GROUPS = new Set(['overdue', 'today', 'week']);
 function renderTodos() {
   const g = grouped(items), open = items.filter(t => !t.done && t.bucket !== 'old');
-  $('#ntasks').textContent = open.length;
+  $('#ntasks').textContent = open.length; if ($('#today').classList.contains('on')) renderSummary();
   const row = t => `<li class="todo ${t.bucket}"><label><input type="checkbox" data-tid="${esc(t.tid)}"${t.done ? ' checked' : ''} aria-label="Done: ${esc(t.text)}"><span class="tt">${esc(t.text)}</span></label>` +
     `<small>${t.when ? `<span class="due ${t.bucket}">${t.bucket === 'overdue' ? icon('triangle-alert', 'xs') + ' ' : ''}${esc(t.when)}</span> · ` : ''}<a data-id="${esc(t.id)}" data-open="1">${esc(t.title)}</a> · ${esc(t.area)}</small></li>`;
   $('#todoGroups').innerHTML = BUCKETS.filter(([k]) => g[k].length).map(([k, label]) => {
@@ -248,7 +283,7 @@ function renderTodos() {
     return OPEN_GROUPS.has(k) || (k === 'nodate' && !g.overdue.length && !g.today.length && !g.week.length)
       ? `<h4 class="grp ${k}">${label} <span class="pill">${g[k].length}</span></h4><ul class="list todolist">${list}</ul>`
       : `<details class="grp"><summary><h4 class="grp ${k}">${label} <span class="pill">${g[k].length}</span></h4></summary><ul class="list todolist">${list}</ul></details>`;
-  }).join('') || '<p class="muted">No to-dos yet. Lines like <code>- [ ] thing</code>, <code>TODO: thing</code> or <code>Remember: thing</code> in your notes show up here — with due dates like "by Friday" or "12 Dec". Or add one above.</p>';
+  }).join('') || emptyState('clipboard-check', 'No to-dos yet', 'Lines like <code>- [ ] thing</code>, <code>TODO: thing</code> or <code>Remember: thing</code> in your notes show up here, with due dates like “by Friday”. Or add one above.');
 }
 document.addEventListener('change', async e => {
   const c = e.target.closest('input[data-tid]'); if (!c) return;
@@ -315,12 +350,12 @@ function renderBoard() {
   $('#boardSum').textContent = rows.length ? `${rows.length} areas · ${n('attention')} need attention · ${n('active')} active · ${n('quiet')} quiet` : '';
   const badge = { attention: 'Needs attention', active: 'Active', quiet: 'Quiet' };
   $('#boardGrid').innerHTML = rows.map(b => `<article class="bcard ${b.status}" aria-label="${esc(b.area)}: ${badge[b.status]}">
-    <header><h3>${esc(b.area)}</h3><span class="bstat ${b.status}"><i class="dot ${b.status}"></i>${badge[b.status]}</span></header>
+    <header><h3>${areaChip(b.area)}${esc(b.area)}</h3><span class="bstat ${b.status}"><i class="dot ${b.status}"></i>${badge[b.status]}</span></header>
     <div class="bnums"><span><b>${b.notes}</b> notes</span><span><b>${b.open}</b> open</span>${b.overdue ? `<span class="warnc"><b>${b.overdue}</b> overdue</span>` : ''}<span>last note <b>${esc(b.lastWhen)}</b></span></div>
-    ${b.next ? `<p><span class="muted small">Next${b.next.when ? ` (<span class="due">${esc(b.next.when)}</span>)` : ''}:</span> ${esc(b.next.text.slice(0, 120))}</p>` : ''}
-    ${b.decision ? `<p><span class="muted small">Latest decision:</span> ${esc(b.decision.text.slice(0, 140))}</p>` : ''}
+    ${b.next ? `<p class="bnext"><span class="blabel">Next</span>${b.next.when ? `<span class="due">${esc(b.next.when)}</span>` : ''} ${esc(b.next.text.slice(0, 120))}</p>` : ''}
+    ${b.decision ? `<p class="bnext"><span class="blabel">Decision</span> ${esc(b.decision.text.slice(0, 140))}</p>` : ''}
     <div class="row-btns"><button class="ghost small-btn" data-ask-area="${esc(b.area)}">Catch me up</button><button class="ghost small-btn" data-lib-area="${esc(b.area)}">Notes</button></div>
-  </article>`).join('') || '<p class="muted">Import some notes (or try the example data) to see your areas here.</p>';
+  </article>`).join('') || emptyState('layout-dashboard', 'No areas yet', 'Import some notes (or try the example data) to see every area at a glance.');
 }
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-ask-area]'); if (a) { show('ask'); ask(`Summary of ${a.dataset.askArea}`); return; }
@@ -365,7 +400,7 @@ function renderLib() {
   if (q) list = index.search(q, 100, filter).map(h => ({ ...store.docs.find(d => d.id === h.id), _snip: h.body })).filter(d => d.source !== 'Email');
   else list = all.filter(d => (!filter.para || d.para === filter.para) && (!filter.area || d.area === filter.area) && (!filter.tag || (d.tags || []).includes(filter.tag)))
     .sort((a, b) => (b.pinned - a.pinned) || (b.created || b.added || '').localeCompare(a.created || a.added || ''));
-  $('#doclist').innerHTML = list.slice(0, lib.shown).map(d => `<button class="doc" data-id="${esc(d.id)}">${d.pinned ? `<span class="pin">${icon('pin', 'xs')}</span>` : ''}<b>${esc(d.title)}</b><span class="tag ${esc(d.para)}">${esc(d.para)}</span><span class="tag">${esc(d.area)}</span><span class="tag">${esc(d.source)}</span>${(d.tags || []).map(t => `<span class="tag">#${esc(t)}</span>`).join('')}<p>${esc((d._snip || d.text || '').slice(0, 240))}</p></button>`).join('') || '<p class="muted">Nothing here yet.</p>';
+  $('#doclist').innerHTML = list.slice(0, lib.shown).map(d => `<button class="doc" data-id="${esc(d.id)}">${areaChip(d.area)}<span class="dbody"><span class="dtop">${d.pinned ? `<span class="pin">${icon('pin', 'xs')}</span>` : ''}<b>${esc(d.title)}</b></span><span class="dtags"><span class="tag ${esc(d.para)}">${esc(d.para)}</span><span class="tag">${esc(d.area)}</span><span class="tag">${esc(d.source)}</span>${(d.tags || []).map(t => `<span class="tag">#${esc(t)}</span>`).join('')}</span><p>${esc((d._snip || d.text || '').slice(0, 240))}</p></span></button>`).join('') || emptyState('search-x', 'Nothing here yet', lib.q || lib.area || lib.para || lib.tag ? 'No notes match. Try fewer filters.' : 'Import your notes and chats to fill your library.');
   $('#more').classList.toggle('hidden', list.length <= lib.shown);
 }
 let libT; $('#libsearch').oninput = e => { clearTimeout(libT); libT = setTimeout(() => { lib.q = e.target.value; lib.shown = 60; renderLib(); }, 200); };
@@ -540,11 +575,12 @@ $('#deactivate').onclick = async () => { if (!confirm('Remove Pro from this devi
 $('#semOn').onchange = async e => { await store.saveSettings({ smartSearch: e.target.checked }); if (!e.target.checked) { emb = null; rebuild(); sem = { state: 'off', msg: 'Off' }; renderSem(); } else startSmartSearch(true); };
 $('#remindOn').onchange = async e => { if (e.target.checked) { $('#remindBtn').click(); } else await store.saveSettings({ remindOn: false }); };
 // ---------- Themes (free) ----------
-const preview = t => { const [a, b] = t.sw; return t.id === 'auto' ? `<span class="pv" style="background:linear-gradient(110deg,${a} 50%,${b} 50%)"></span>` : `<span class="pv" style="background:${a}"><i class="s" style="background:${b}33"></i><span class="m"><i style="background:${b};width:60%"></i><i style="background:${b}55"></i><i style="background:${b}33;width:80%"></i></span></span>`; };
+const mini = id => `<span class="pv-m" data-look="${id}"><i class="pv-side"><b></b><b></b><b></b></i><span class="pv-main"><i class="pv-h"></i><span class="pv-card"><i class="pv-l1"></i><i class="pv-l2"></i><span class="pv-row"><i class="pv-b1"></i><i class="pv-b2"></i></span></span><span class="pv-card sm"><i class="pv-ck"></i><i class="pv-l2"></i></span></span></span>`;
+const preview = t => t.id === 'auto' ? `<span class="pv pv-auto">${mini('light')}${mini('dark')}</span>` : `<span class="pv">${mini(t.id)}</span>`;
 function renderThemes() {
   const cur = currentTheme();
-  $('#themePicker').innerHTML = THEMES.map(t => `<button type="button" class="tcard" role="radio" aria-checked="${t.id === cur}" data-theme-id="${t.id}">${preview(t)}<span class="tn">${esc(t.name)}${icon('check')}</span><small>${esc(t.note)}</small></button>`).join('');
-  $('#themeMenu').innerHTML = THEMES.map(t => `<button type="button" role="menuitemradio" aria-checked="${t.id === cur}" data-theme-id="${t.id}"><span class="sw" style="background:linear-gradient(135deg,${t.sw[0]} 55%,${t.sw[1]} 55%)"></span>${esc(t.name)}${t.id === cur ? `<span class="ck">${icon('check')}</span>` : ''}</button>`).join('');
+  $('#themePicker').innerHTML = THEMES.map(t => `<button type="button" class="tcard" role="radio" aria-checked="${t.id === cur}" data-theme-id="${t.id}">${preview(t)}<span class="tn">${esc(t.name)}${t.isNew ? '<em class="newtag">New</em>' : ''}${icon('check')}</span><small>${esc(t.note)}</small></button>`).join('');
+  $('#themeMenu').innerHTML = THEMES.map(t => `<button type="button" role="menuitemradio" aria-checked="${t.id === cur}" data-theme-id="${t.id}"><span class="sw" style="background:linear-gradient(135deg,${t.sw[0]} 0 45%,${t.sw[1]} 45% 75%,${t.sw[2]} 75%)"></span>${esc(t.name)}${t.isNew ? '<em class="newtag">New</em>' : ''}${t.id === cur ? `<span class="ck">${icon('check')}</span>` : ''}</button>`).join('');
 }
 function pickTheme(id) { setTheme(id); renderThemes(); }
 document.addEventListener('click', e => {
