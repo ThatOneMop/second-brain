@@ -169,6 +169,19 @@ terms, so an adult should do it with the young person. No credit card is needed 
 for one, stop. Steps: [`docs/GMAIL-SETUP.md`](docs/GMAIL-SETUP.md). Without it, Gmail still works
 for free through a Google Takeout file.
 
+### 8b. Sending email and texts (v0.6, optional)
+
+The app only sends when the user presses **Send** on a review screen that shows who it goes to.
+Free: it hands the message to the device's own email or messages app. Pro options all use the
+user's **own** accounts — nothing for you to set up on the business side:
+
+- **Gmail send:** the same client ID as above, plus the `gmail.send` scope (see `docs/GMAIL-SETUP.md`).
+- **SMTP (desktop app):** the user's email provider's outgoing server and an *app password*,
+  typed at send time and never saved. Encrypted connections only.
+- **Twilio texts (desktop app):** needs a Twilio account, which requires an adult (18+), accepting
+  Twilio's terms and usually a payment card — Twilio charges per text. If a young person wants this,
+  an adult must make and own the account. The app itself never creates accounts or spends money.
+
 ## Checklist
 
 - [ ] Signing key made on your computer and backed up (never on GitHub)

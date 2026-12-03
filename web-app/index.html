@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b1220">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -22,39 +22,46 @@
 <header class="top">
   <div class="brand"><img src="icons/icon.svg" alt="" width="34" height="34"><div><b data-brand>Second Brain</b><span id="proBadge" class="probadge hidden">PRO</span><small>Chief of Staff</small></div></div>
   <nav id="tabs" aria-label="Sections">
-    <button data-tab="ask" class="on"><span>💬</span><em>Assistant</em></button>
-    <button data-tab="today"><span>☀️</span><em>Today</em></button>
-    <button data-tab="mail"><span>📬</span><em>Mail</em><i id="mailBadge" class="nbadge hidden"></i></button>
-    <button data-tab="board"><span>📋</span><em>Board</em></button>
-    <button data-tab="lib"><span>📚</span><em>Library</em></button>
-    <button data-tab="imp"><span>📥</span><em>Import</em></button>
-    <button data-tab="set"><span>⚙️</span><em>Settings</em></button>
+    <button data-tab="ask" class="on"><i data-i="message-square"></i><em>Assistant</em></button>
+    <button data-tab="today"><i data-i="sun"></i><em>Today</em></button>
+    <button data-tab="mail"><i data-i="mail"></i><em>Mail</em><i id="mailBadge" class="nbadge hidden"></i></button>
+    <button data-tab="board"><i data-i="layout-dashboard"></i><em>Board</em></button>
+    <button data-tab="lib"><i data-i="library"></i><em>Library</em></button>
+    <button data-tab="imp"><i data-i="download"></i><em>Import</em></button>
+    <button data-tab="set"><i data-i="settings"></i><em>Settings</em></button>
   </nav>
-  <button id="installBtn" class="ghost hidden">⬇ Install</button>
+  <div class="topactions">
+    <button id="capBtn" class="ghost small-btn capbtn" title="Quick capture (N)"><i data-i="plus"></i><span>Quick capture</span><kbd>N</kbd></button>
+    <button id="installBtn" class="ghost small-btn hidden"><i data-i="download"></i><span>Install</span></button>
+    <button id="themeBtn" class="iconbtn" aria-haspopup="true" aria-expanded="false" title="Theme"><i data-i="sun-moon"></i><span class="tlabel">Theme</span></button>
+    <div id="themeMenu" class="menu hidden" role="menu" aria-label="Theme"></div>
+  </div>
 </header>
 
 <main id="main" tabindex="-1">
 <section id="ask" class="tab on" aria-label="Assistant">
-  <div class="seg modeseg hidden" id="modeSeg" role="group" aria-label="Who are you talking to?"><button type="button" data-mode="assistant" aria-pressed="true">🤖 Assistant</button><button type="button" data-mode="clone" aria-pressed="false">🪞 My Clone</button></div>
+  <div class="seg modeseg hidden" id="modeSeg" role="group" aria-label="Who are you talking to?"><button type="button" data-mode="assistant" aria-pressed="true"><i data-i="bot"></i> Assistant</button><button type="button" data-mode="clone" aria-pressed="false"><i data-i="scan-face"></i> My Clone</button></div>
   <div id="clonePanel" class="card clone hidden" aria-label="My Clone"></div>
   <div id="welcome" class="card hero hidden">
     <div class="steps" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
     <div id="ob1">
-      <h2>Welcome 👋 Let's set up your second brain</h2>
-      <p>Bring in your chats from ChatGPT, Claude, Gemini, Grok, Copilot, Perplexity, Meta AI and your Grok Bot agents, then ask it anything. <b>Everything stays on this device</b> — no account, nothing uploaded.</p>
+      <img class="obmark" src="icons/icon.svg" alt="" width="56" height="56">
+      <h2>Welcome to your <span data-brand>Second Brain</span></h2>
+      <p class="oblead">Bring in your chats from ChatGPT, Claude, Gemini, Grok, Copilot, Perplexity, Meta AI and your Grok Bot agents, plus your notes and email — then ask it anything. <b>Everything stays on this device</b>: no account, nothing uploaded.</p>
+      <ul class="obfeat"><li><i data-i="message-square"></i><b>Answers with sources</b><span>Every answer links to the note it came from.</span></li><li><i data-i="mail"></i><b>Sorts your email</b><span>See what needs you, reply when you're ready.</span></li><li><i data-i="shield-check"></i><b>Private by design</b><span>Works offline. Your data never leaves.</span></li></ul>
       <label class="field"><span>What should your Chief of Staff call you? (optional)</span><input id="obName" placeholder="e.g. Sam" autocomplete="given-name"></label>
-      <div class="row-btns"><button id="obNext1">Next →</button><button id="loadDemo" class="ghost">Just try example data</button></div>
+      <div class="row-btns"><button id="obNext1">Next <i data-i="arrow-right"></i></button><button id="loadDemo" class="ghost">Just try example data</button></div>
     </div>
     <div id="ob2" class="hidden">
       <h2>Which apps do you use?</h2>
       <p class="muted">Pick them and we'll show you how to download your data from each one.</p>
       <div id="obApps" class="apps" role="group" aria-label="Apps you use"></div>
-      <div class="row-btns"><button id="obNext2">Next →</button><button id="obBack2" class="ghost">← Back</button></div>
+      <div class="row-btns"><button id="obNext2">Next <i data-i="arrow-right"></i></button><button id="obBack2" class="ghost"><i data-i="arrow-left"></i> Back</button></div>
     </div>
     <div id="ob3" class="hidden">
       <h2>Bring your data in</h2>
       <p>Exports arrive by email from each app (usually a <code>.zip</code>). Drop them anywhere on this page, or choose them. You can add more any time.</p>
-      <div class="row-btns"><button id="goImport">📥 Choose my files</button><button id="loadDemo2" class="ghost">Try example data first</button><button id="obBack3" class="ghost">← Back</button></div>
+      <div class="row-btns"><button id="goImport"><i data-i="folder-open"></i> Choose my files</button><button id="loadDemo2" class="ghost">Try example data first</button><button id="obBack3" class="ghost"><i data-i="arrow-left"></i> Back</button></div>
     </div>
   </div>
   <div id="chat" role="log" aria-live="polite" aria-label="Conversation"></div>
@@ -62,7 +69,7 @@
   <form id="askform" autocomplete="off">
     <select id="askarea" aria-label="Search one area"><option value="">All</option></select>
     <input id="q" placeholder="Ask, or tell me: plan my day · remind me to… · note: …" enterkeyhint="send" aria-label="Question" autocomplete="off">
-    <button aria-label="Ask">➤</button>
+    <button aria-label="Ask" class="sendbtn"><i data-i="send-horizontal"></i></button>
   </form>
 </section>
 
@@ -71,28 +78,29 @@
   <div id="planCard" class="card plan hidden" aria-labelledby="planH"></div>
   <div id="changes" class="card changes hidden" aria-labelledby="chH"></div>
   <div class="card todos">
-    <div class="todohead"><h3 id="todoH">✅ To-dos <span id="ntasks" class="pill"></span></h3>
-      <div class="row-btns tight"><button id="remindBtn" class="ghost small-btn">🔔 Remind me</button><button id="icsBtn" class="ghost small-btn">📆 Add to calendar <span class="lock pro-lock">PRO</span></button></div></div>
+    <div class="todohead"><h3 id="todoH"><i data-i="list-checks"></i> To-dos <span id="ntasks" class="pill"></span></h3>
+      <div class="row-btns tight"><button id="remindBtn" class="ghost small-btn"><i data-i="bell"></i> Remind me</button><button id="icsBtn" class="ghost small-btn"><i data-i="calendar-plus"></i> Add to calendar <span class="lock pro-lock">PRO</span></button></div></div>
     <form id="todoForm" class="todoform" autocomplete="off"><input id="todoText" placeholder="Add a to-do… e.g. Email coach by Friday" aria-label="New to-do"><button>Add</button></form>
     <div id="todoGroups"></div>
   </div>
   <div id="weekly" class="card weekly pro"></div>
   <div id="glance" class="glance"></div>
   <div class="grid3 two">
-    <div class="card"><h3>📅 Coming up</h3><ul id="upcoming" class="list"></ul></div>
-    <div class="card"><h3>🧭 Decisions &amp; rules</h3><ul id="decisions" class="list"></ul></div>
+    <div class="card"><h3><i data-i="calendar"></i> Coming up</h3><ul id="upcoming" class="list"></ul></div>
+    <div class="card"><h3><i data-i="compass"></i> Decisions &amp; rules</h3><ul id="decisions" class="list"></ul></div>
   </div>
 </section>
 
 <section id="mail" class="tab" aria-labelledby="mailH">
-  <div class="mailhead"><h2 id="mailH">📬 Mail <small id="mailSum"></small></h2>
-    <div class="row-btns tight"><button id="mailImport" class="ghost small-btn">📥 Add emails</button><button id="gmailBtn" class="ghost small-btn">🔗 Connect Gmail <span class="lock pro-lock">PRO</span></button><button id="aiSortBtn" class="ghost small-btn">✨ AI sort <span class="lock pro-lock">PRO</span></button></div></div>
+  <div class="mailhead"><h2 id="mailH">Mail <small id="mailSum"></small></h2>
+    <div class="row-btns tight"><button id="newMail" class="small-btn"><i data-i="square-pen"></i> New email</button><button id="newText" class="ghost small-btn"><i data-i="message-circle"></i> New text</button><button id="mailImport" class="ghost small-btn"><i data-i="download"></i> Add emails</button><button id="gmailBtn" class="ghost small-btn"><i data-i="link"></i> Connect Gmail <span class="lock pro-lock">PRO</span></button><button id="aiSortBtn" class="ghost small-btn"><i data-i="sparkles"></i> AI sort <span class="lock pro-lock">PRO</span></button></div></div>
   <input type="file" id="mailFiles" multiple accept=".mbox,.eml,.zip,.mbx,message/rfc822,application/mbox,application/zip" class="sr" aria-label="Choose email files" tabindex="-1">
-  <div id="mailEmpty" class="card hero hidden">
+  <div id="mailEmpty" class="card empty hidden">
+    <div class="eic" aria-hidden="true"><i data-i="inbox"></i></div>
     <h3>Sort your email — privately, on this device</h3>
-    <p><span data-brand>Second Brain</span> sorts your email into <b>⚡ Needs you</b>, School, Sport / Swim, Moto, Receipts, Newsletters, Promotions and Spam-ish, writes a one-line summary of each thread, puts what people ask you to do on your to-do list, and drafts replies for you to copy. <b>It never sends email.</b></p>
+    <p><span data-brand>Second Brain</span> sorts your email into <b>Needs you</b>, School, Sport / Swim, Moto, Receipts, Newsletters, Promotions and Spam-ish, writes a one-line summary of each thread, puts what people ask you to do on your to-do list, and drafts replies. <b>Nothing is ever sent unless you review it and press Send.</b></p>
     <p class="muted small">Bring email in as a file: <b>Gmail</b> → Google Takeout (Mail) gives a <code>.zip</code>/<code>.mbox</code>; <b>Apple Mail / Thunderbird</b> → export a mailbox (<code>.mbox</code>); <b>Outlook</b> → drag emails out as <code>.eml</code>. Pro can connect Gmail directly with your own Google client ID.</p>
-    <div class="row-btns"><button id="mailImport2">📥 Choose email files</button><button id="mailExample" class="ghost">Try an example mailbox</button></div>
+    <div class="row-btns"><button id="mailImport2"><i data-i="folder-open"></i> Choose email files</button><button id="mailExample" class="ghost">Try an example mailbox</button></div>
   </div>
   <div id="mailMain" class="hidden">
     <div id="mailCats" class="chips" role="group" aria-label="Email categories"></div>
@@ -106,7 +114,7 @@
 
 <section id="board" class="tab" aria-labelledby="boardH">
   <h2 id="boardH">Status board <small id="boardSum"></small></h2>
-  <p class="muted small">Every area at a glance: 🟠 needs attention (something overdue) · 🟢 active (notes in the last 2 weeks) · ⚪ quiet.</p>
+  <p class="muted small">Every area at a glance: <span class="dot attention"></span> needs attention (something overdue) · <span class="dot active"></span> active (notes in the last 2 weeks) · <span class="dot quiet"></span> quiet.</p>
   <div id="boardGrid" class="board"></div>
 </section>
 
@@ -123,9 +131,9 @@
 <section id="imp" class="tab" aria-label="Import">
   <h2>Add your data</h2>
   <div class="card">
-    <label id="drop" class="drop" for="files"><b>Drop files here</b> or tap to choose<br><small>zip · json · html · csv · md · txt · js — exports from any AI app, or notes</small></label>
+    <label id="drop" class="drop" for="files"><span class="eic" aria-hidden="true"><i data-i="upload"></i></span><b>Drop files here</b> or tap to choose<br><small>zip · json · html · csv · md · txt · js — exports from any AI app, or notes</small></label>
     <input type="file" id="files" multiple class="sr" aria-label="Choose files to import">
-    <div class="row-btns"><label class="btn ghost" for="folder">📁 Choose a folder</label><input type="file" id="folder" webkitdirectory multiple class="sr" aria-label="Choose a folder to import"></div>
+    <div class="row-btns"><label class="btn ghost" for="folder"><i data-i="folder-open"></i> Choose a folder</label><input type="file" id="folder" webkitdirectory multiple class="sr" aria-label="Choose a folder to import"></div>
     <progress id="pbar" class="hidden" max="100" value="0" aria-label="Import progress"></progress>
     <div id="progress" class="muted" role="status" aria-live="polite"></div>
     <div id="limitNote" class="hidden"></div>
@@ -139,7 +147,7 @@
 <section id="set" class="tab" aria-label="Settings">
   <h2>Settings</h2>
   <div class="card pro" id="procard">
-    <h3>⭐ <span data-brand>Second Brain</span> Pro <span id="proStatus" class="pill"></span></h3>
+    <h3><i data-i="star"></i> <span data-brand>Second Brain</span> Pro <span id="proStatus" class="pill"></span></h3>
     <div id="proFree">
       <p>Everything you need is free. Pro adds extras and supports the project:</p>
       <ul class="feat" id="proFeatures"></ul>
@@ -148,20 +156,20 @@
       <div class="row-btns"><button id="activate" class="ghost">Unlock Pro</button><span id="licMsg" class="small" role="status"></span></div>
     </div>
     <div id="proOn" class="hidden">
-      <p class="status-pro">✅ Pro is unlocked on this device. Thank you!</p>
+      <p class="status-pro"><i data-i="circle-check"></i> Pro is unlocked on this device. Thank you!</p>
       <p class="muted small" id="proKeyInfo"></p>
       <div class="row-btns"><button id="deactivate" class="ghost">Remove Pro from this device</button></div>
     </div>
   </div>
-  <div class="card clonecard"><h3>🪞 My Clone <span id="cloneLicStatus" class="pill"></span></h3>
-    <p class="muted small">A separate yearly plan (<span id="clonePriceTxt"></span>): an AI version of you, built only from your own writing, on this device. Try it free for 14 days from the 💬 Assistant tab → 🪞 My Clone. Export or delete your clone any time — that's always free.</p>
+  <div class="card clonecard"><h3><i data-i="scan-face"></i> My Clone <span id="cloneLicStatus" class="pill"></span></h3>
+    <p class="muted small">A separate yearly plan (<span id="clonePriceTxt"></span>): an AI version of you, built only from your own writing, on this device. Try it free for 14 days from the Assistant tab → My Clone. Export or delete your clone any time — that's always free.</p>
     <p class="small" id="cloneLicInfo"></p>
   </div>
-  <div class="card"><h3>🙋 About you</h3>
+  <div class="card"><h3><i data-i="user"></i> About you</h3>
     <label class="field"><span>Your name</span><input id="ownerName" placeholder="e.g. Sam"></label>
     <label class="field"><span>About you (helps the AI)</span><input id="aboutMe" placeholder="e.g. Year 7, love swimming and dirt bikes"></label>
   </div>
-  <div class="card"><h3>🧠 Brain</h3>
+  <div class="card"><h3><i data-i="brain"></i> Brain</h3>
     <label class="radio"><input type="radio" name="backend" value="offline"> <b>Offline</b> — free, private, no AI. Quotes your notes.</label>
     <label class="radio ai"><input type="radio" name="backend" value="openrouter"> <span><b>OpenRouter</b> <span class="lock pro-lock">PRO</span> — smartest; uses your own paid credits.</span></label>
     <label class="radio ai"><input type="radio" name="backend" value="ollama"> <span><b>Ollama</b> <span class="lock pro-lock">PRO</span> — free AI running on your own computer.</span></label>
@@ -177,12 +185,12 @@
     </div>
     <div class="row-btns"><button id="saveSet">Save</button><button id="testAI" class="ghost">Test brain</button><span id="saved" class="muted"></span></div>
   </div>
-  <div class="card"><h3>🔎 Smart search <span id="semStatus" class="pill"></span></h3>
+  <div class="card"><h3><i data-i="search"></i> Smart search <span id="semStatus" class="pill"></span></h3>
     <p class="muted small">Understands meaning, not just matching words — so "who helps me with corners?" finds your coach. Runs on this device: a one-off 7.6 MB download, then works offline. Nothing you type leaves the device.</p>
     <label class="radio"><input type="checkbox" id="semOn"> <span>Use smart search</span></label>
     <label class="radio"><input type="checkbox" id="remindOn"> <span>Remind me about to-dos due today (a notification when I open the app)</span></label>
   </div>
-  <div class="card" id="mailSet"><h3>📬 Email</h3>
+  <div class="card" id="mailSet"><h3><i data-i="mail"></i> Email</h3>
     <label class="field"><span>When importing, keep email from the last</span><select id="mailMonths"><option value="3">3 months</option><option value="6">6 months</option><option value="12">12 months</option><option value="24">2 years</option><option value="0">Everything (big mailboxes get slow)</option></select></label>
     <label class="field"><span>My email addresses (so I know which emails you sent)</span><input id="mailMe" placeholder="you@example.com, school@example.com" autocomplete="off" spellcheck="false"></label>
     <div id="mailRules"></div>
@@ -196,49 +204,65 @@
       <div class="imapgrid"><label class="field"><span>Server</span><input id="imapHost" placeholder="imap.example.com" autocomplete="off"></label><label class="field"><span>Port</span><input id="imapPort" type="number" value="993" min="1" max="65535"></label></div>
       <label class="field"><span>Username</span><input id="imapUser" autocomplete="username"></label>
       <label class="field"><span>App password (not saved)</span><input id="imapPass" type="password" autocomplete="off"></label>
-      <div class="row-btns"><button id="imapGo" class="ghost">⬇ Fetch my inbox</button><span id="imapMsg" class="small" role="status"></span></div>
+      <div class="row-btns"><button id="imapGo" class="ghost"><i data-i="download"></i> Fetch my inbox</button><span id="imapMsg" class="small" role="status"></span></div>
+    </details>
+    <details class="sub" id="sendSet"><summary><b>Sending email and texts</b></summary>
+      <p class="muted small">Every message goes through a review screen where <b>you</b> press Send — nothing is ever sent automatically, and My Clone can only draft. Your email app and your phone's messages app work for free; sending directly (Gmail, SMTP, Twilio) is part of Pro and uses <b>your own</b> accounts.</p>
+      <label class="field"><span>Undo-send window (direct sends wait this long, so you can stop them)</span><select id="sendDelay"><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option></select></label>
+      <div id="smtpBox" hidden>
+        <p class="small"><b>SMTP (desktop app)</b> <span class="lock pro-lock">PRO</span> — your provider's outgoing server. Use an app password; it's asked for when you send and never saved. Encrypted connections only.</p>
+        <div class="imapgrid"><label class="field"><span>SMTP server</span><input id="smtpHost" placeholder="smtp.example.com" autocomplete="off"></label><label class="field"><span>Port</span><input id="smtpPort" type="number" value="587" min="1" max="65535"></label></div>
+        <label class="field"><span>Username</span><input id="smtpUser" autocomplete="off"></label>
+        <label class="field"><span>From address</span><input id="smtpFrom" placeholder="you@example.com" autocomplete="off"></label>
+      </div>
+      <div id="twilioBox" hidden>
+        <p class="small"><b>Texts with Twilio (desktop app)</b> <span class="lock pro-lock">PRO</span> — your own Twilio account (they charge per text). The auth token is asked for when you send and never saved.</p>
+        <label class="field"><span>Account SID</span><input id="twilioSid" placeholder="AC…" autocomplete="off" spellcheck="false"></label>
+        <label class="field"><span>Your Twilio number</span><input id="twilioFrom" type="tel" placeholder="+61…" autocomplete="off"></label>
+      </div>
     </details>
     <div class="row-btns"><button id="saveMail" class="ghost">Save email settings</button></div>
   </div>
-  <div class="card" id="deskCard" hidden><h3>🖥️ Desktop app <span id="deskVer" class="pill"></span></h3>
+  <div class="card" id="deskCard" hidden><h3><i data-i="monitor"></i> Desktop app <span id="deskVer" class="pill"></span></h3>
     <p class="muted small"><span data-brand>Second Brain</span> is running as an app on this computer. Your notes are saved in this window's storage on this computer only.</p>
     <div class="row-btns"><button id="deskQuit" class="ghost">Quit the desktop app</button></div>
   </div>
-  <div class="card"><h3>🎨 Appearance</h3>
-    <label class="field"><span>Theme</span><select id="theme"><option value="auto">Match my device</option><option value="dark">Dark</option><option value="light">Light</option></select></label>
+  <div class="card" id="appearance"><h3><i data-i="palette"></i> Appearance</h3>
+    <div class="field"><span id="themeLabel">Theme — saved on this device</span>
+      <div id="themePicker" class="themes" role="radiogroup" aria-labelledby="themeLabel"></div></div>
     <div class="field"><span id="accentLabel">Accent colour <span class="lock pro-lock">PRO</span></span>
       <div class="swatches" role="group" aria-labelledby="accentLabel">
-        <button class="swatch" data-accent="" aria-pressed="false" aria-label="Ocean (default)" style="background:linear-gradient(135deg,#38bdf8,#a78bfa)"></button>
+        <button class="swatch" data-accent="" aria-pressed="false" aria-label="Theme default"><i data-i="rotate-ccw"></i></button>
         <button class="swatch" data-accent="emerald" aria-pressed="false" aria-label="Emerald" style="background:linear-gradient(135deg,#34d399,#22d3ee)"></button>
         <button class="swatch" data-accent="sunset" aria-pressed="false" aria-label="Sunset" style="background:linear-gradient(135deg,#fb923c,#f472b6)"></button>
         <button class="swatch" data-accent="grape" aria-pressed="false" aria-label="Grape" style="background:linear-gradient(135deg,#c084fc,#818cf8)"></button>
       </div></div>
   </div>
-  <div class="card"><h3>🗂️ Your own area words</h3>
+  <div class="card"><h3><i data-i="tags"></i> Your own area words</h3>
     <p class="muted small">One area per line, e.g. <code>Game Dev: rocket kart, my quest game</code>. New areas are created automatically.</p>
     <textarea id="customAreas" rows="4" placeholder="Game Dev: rocket kart&#10;Moto: back paddock track"></textarea>
     <div class="row-btns"><button id="saveAreas" class="ghost">Save &amp; re-sort notes</button></div>
   </div>
-  <div class="card"><h3>💾 Backup &amp; move devices</h3>
+  <div class="card"><h3><i data-i="hard-drive"></i> Backup &amp; move devices</h3>
     <p class="muted small">Your data lives only in this browser. Back it up, then Restore it on your phone or another computer. Your AI key is never put in a backup.</p>
     <label class="field"><span>Backup password (for encrypted backups <span class="lock pro-lock">PRO</span> — restoring one is always free)</span><input id="backupPass" type="password" autocomplete="new-password" placeholder="at least 8 characters"></label>
     <div class="row-btns">
-      <button id="backup">⬇ Download backup</button>
-      <button id="backupEnc" class="ghost">🔒 Encrypted backup</button>
-      <label class="btn ghost" for="restoreFile">⬆ Restore backup</label><input type="file" id="restoreFile" accept=".json,application/json" class="sr" aria-label="Choose a backup file to restore">
-      <button id="exportMd" class="ghost">⬇ Export as Markdown (zip)</button>
+      <button id="backup"><i data-i="download"></i> Download backup</button>
+      <button id="backupEnc" class="ghost"><i data-i="lock"></i> Encrypted backup</button>
+      <label class="btn ghost" for="restoreFile"><i data-i="upload"></i> Restore backup</label><input type="file" id="restoreFile" accept=".json,application/json" class="sr" aria-label="Choose a backup file to restore">
+      <button id="exportMd" class="ghost"><i data-i="file-down"></i> Export as Markdown (zip)</button>
     </div>
     <div id="storage" class="muted small"></div>
   </div>
-  <div class="card danger"><h3>🧹 Start fresh</h3><button id="wipe" class="warn">Delete everything on this device</button></div>
+  <div class="card danger"><h3><i data-i="trash-2"></i> Start fresh</h3><button id="wipe" class="warn">Delete everything on this device</button></div>
   <footer class="links" id="links"></footer>
-  <p class="muted small center"><span data-brand>Second Brain</span> v0.5 · runs fully in your browser · no account</p>
+  <p class="muted small center"><span data-brand>Second Brain</span> v0.6 · runs fully in your browser · no account</p>
 </section>
 </main>
 
 <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mTitle">
   <div class="sheet">
-    <button class="x" id="closeModal" aria-label="Close">✕</button>
+    <button class="x iconbtn" id="closeModal" aria-label="Close"><i data-i="x"></i></button>
     <h3 id="mTitle"></h3>
     <div id="mMeta" class="muted small"></div>
     <div class="editrow">
@@ -252,13 +276,33 @@
     <pre id="mText" tabindex="0"></pre>
   </div>
 </div>
-<button id="fab" class="fab" aria-label="Quick capture (press N)" title="Quick capture (N)">＋</button>
+<button id="fab" class="fab" aria-label="Quick capture (press N)" title="Quick capture (N)"><i data-i="plus"></i></button>
 <dialog id="capture" aria-labelledby="capH">
   <form id="capForm" method="dialog">
     <h3 id="capH">Quick capture</h3>
     <input id="capText" placeholder="e.g. Email coach about Saturday by Friday" aria-label="What to capture" autocomplete="off" required>
-    <div class="seg capseg" role="radiogroup" aria-label="Save as"><label><input type="radio" name="capKind" value="todo" checked> ✅ To-do</label><label><input type="radio" name="capKind" value="note"> 📝 Note</label></div>
+    <div class="seg capseg" role="radiogroup" aria-label="Save as"><label><input type="radio" name="capKind" value="todo" checked> <i data-i="list-checks"></i> To-do</label><label><input type="radio" name="capKind" value="note"> <i data-i="notebook-pen"></i> Note</label></div>
     <div class="row-btns"><button id="capSave" value="save">Save</button><button id="capCancel" type="button" class="ghost">Cancel</button></div>
+  </form>
+</dialog>
+<dialog id="compose" aria-labelledby="cmpH">
+  <form id="cmpForm" method="dialog" novalidate>
+    <header class="dhead"><h3 id="cmpH">New email</h3><button type="button" class="iconbtn" id="cmpClose" aria-label="Close"><i data-i="x"></i></button></header>
+    <div class="seg cmpkind" role="group" aria-label="Email or text"><button type="button" data-kind="email" aria-pressed="true"><i data-i="mail"></i> Email</button><button type="button" data-kind="text" aria-pressed="false"><i data-i="message-circle"></i> Text</button></div>
+    <div id="cmpEmail">
+      <label class="field"><span>To</span><input id="cmpTo" autocomplete="off" spellcheck="false" placeholder="name@example.com, …"></label>
+      <label class="field"><span>Cc <small class="muted">(optional)</small></span><input id="cmpCc" autocomplete="off" spellcheck="false"></label>
+      <label class="field"><span>Subject</span><input id="cmpSubj" autocomplete="off"></label>
+    </div>
+    <div id="cmpTextBox" hidden><label class="field"><span>To (mobile number)</span><input id="cmpPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="0412 345 678"></label></div>
+    <label class="field"><span>Message</span><textarea id="cmpBody" rows="8"></textarea></label>
+    <div id="cmpCount" class="small muted"></div>
+    <label class="field"><span>Send with</span><select id="cmpVia"></select></label>
+    <div id="cmpViaNote" class="small muted"></div>
+    <label class="field" id="cmpSecretBox" hidden><span id="cmpSecretLabel">Password</span><input id="cmpSecret" type="password" autocomplete="off"></label>
+    <div id="cmpReview" class="review" role="status" aria-live="polite"></div>
+    <div id="cmpErr" class="small problem" role="alert"></div>
+    <div class="row-btns"><button type="button" id="cmpSend"><i data-i="send"></i> <span id="cmpSendLabel">Send</span></button><button type="button" class="ghost" id="cmpCopy"><i data-i="copy"></i> Copy</button><button type="button" class="ghost" id="cmpCancel">Cancel</button></div>
   </form>
 </dialog>
 <div id="printArea" aria-hidden="true"></div>

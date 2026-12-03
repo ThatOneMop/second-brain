@@ -5,6 +5,8 @@
 import { createRequire } from 'node:module';
 import { readdirSync, readFileSync, mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import net from 'node:net';
+import http from 'node:http';
 const require = createRequire('/workspace/second-brain-tools-node/');
 const { chromium } = require('playwright-core');
 const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
@@ -197,7 +199,7 @@ async function app(label, vp, mobile) {
   await page.click('.swatch[data-accent=sunset]');
   check(`${label}: accent colour locked on free`, (await page.evaluate(() => document.documentElement.dataset.accent || '')) === '');
   await page.fill('#licenceKey', 'SB1.not.valid'); await page.click('#activate');
-  await page.waitForFunction(() => /❌/.test(document.querySelector('#licMsg').textContent));
+  await page.waitForFunction(() => { const t = document.querySelector('#licMsg').textContent; return t && !/Checking/.test(t); });
   check(`${label}: bad licence key rejected`, /not valid|doesn't look/.test(await page.innerText('#licMsg')));
   await page.shot('06-settings-free');
   const desk = await page.isVisible('#deskCard');
@@ -271,11 +273,11 @@ async function app(label, vp, mobile) {
   await ctx.setOffline(false);
 
   // light theme
-  await tab(page, 'set'); await page.selectOption('#theme', 'light'); await tab(page, 'today');
+  await tab(page, 'set'); await page.click('#themePicker [data-theme-id=light]'); await tab(page, 'today');
   check(`${label}: light theme applies`, (await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).includes('245'));
   await page.shot('10-light');
   await page.axe('today (light theme)');
-  await tab(page, 'set'); await page.selectOption('#theme', 'auto');
+  await tab(page, 'set'); await page.click('#themePicker [data-theme-id=auto]');
 
   const man = await page.evaluate(async () => { const l = document.querySelector('link[rel=manifest]'); const m = await (await fetch(l.href)).json(); return { display: m.display, icons: m.icons.length, start: m.start_url }; });
   check(`${label}: manifest installable fields`, man.display === 'standalone' && man.icons >= 3, JSON.stringify(man));
@@ -321,7 +323,7 @@ async function mailAssistant(label, vp, mobile) {
   await page.goto(APP, { waitUntil: 'networkidle' }); await page.waitForFunction(() => window.__sb?.ready);
   await page.evaluate(() => window.__sb.store.saveSettings({ ownerName: 'Sam', mailMonths: 0 }));   // the example mailbox is from Dec 2026
   await tab(page, 'mail');
-  check(`${label}: Mail tab explains itself when empty`, await page.isVisible('#mailEmpty') && /never sends email/i.test(await page.innerText('#mailEmpty')));
+  check(`${label}: Mail tab explains itself when empty`, await page.isVisible('#mailEmpty') && /Nothing is ever sent unless you review it and press Send/i.test(await page.innerText('#mailEmpty')));
   await page.setInputFiles('#mailFiles', readdirSync(DEMOMAIL).map(f => join(DEMOMAIL, f)));
   await page.waitForFunction(() => /email threads/.test(document.querySelector('#progress').textContent), null, { timeout: 20000 });
   check(`${label}: mbox + eml import as email threads`, /Added 0 notes and 19 email threads/.test(await page.innerText('#progress')), await page.innerText('#progress'));
@@ -418,7 +420,7 @@ async function mailAssistant(label, vp, mobile) {
   await page.click('#capSave');
   await page.waitForFunction(() => window.__sb.items.some(t => t.text === 'Pack the swim bag tonight'));
   check(`${label}: quick capture adds a to-do`, /Pack the swim bag tonight/.test(await page.innerText('#todoGroups')));
-  await page.click('#fab'); await page.click('label:has(input[value=note])'); await page.fill('#capText', 'The pool shuts at 8 on Sundays'); await page.click('#capSave');
+  await page.click(mobile ? '#fab' : '#capBtn'); await page.click('label:has(input[value=note])'); await page.fill('#capText', 'The pool shuts at 8 on Sundays'); await page.click('#capSave');
   await page.waitForFunction(() => window.__sb.store.docs.some(d => d.source === 'Quick notes' && /pool shuts/.test(d.text)));
   check(`${label}: quick capture saves a note`, true);
 
@@ -440,7 +442,10 @@ async function mailAssistant(label, vp, mobile) {
   const c1 = await askQ(page, 'what do you think about the kart?');
   check(`${label}: clone answers in first person from my own words, with sources`, /^🪞/.test(c1) && /kart/i.test(c1) && /own words/.test(c1) && await page.locator('.msg.bot').last().locator('.src').count() > 0, c1.slice(0, 120));
   const c2 = await askQ(page, 'draft: tell Coach Riley I can make it on Saturday');
-  check(`${label}: clone drafts in my voice, copy-only`, /isn't sent/.test(c2) && /Hi Coach Riley/.test(c2) && /Thanks,/.test(c2) && await page.locator('.msg.bot').last().locator('[data-copytext]').count() === 1, c2.slice(0, 160));
+  check(`${label}: clone drafts in my voice, nothing sent (copy or review)`, /nothing is sent/.test(c2) && /Hi Coach Riley/.test(c2) && /Thanks,/.test(c2) && await page.locator('.msg.bot').last().locator('[data-copytext]').count() === 1 && await page.locator('.msg.bot').last().locator('[data-compose]').count() === 1, c2.slice(0, 160));
+  await page.locator('.msg.bot').last().locator('[data-compose]').click();
+  check(`${label}: clone "Review & send" only opens the review screen (never sends)`, await page.evaluate(() => document.querySelector('#compose').open) && /Hi Coach Riley/.test(await page.inputValue('#cmpBody')) && /Add who it goes to/.test(await page.innerText('#cmpReview')) && !(await page.evaluate(() => window.__sb.compose.log.length)));
+  await page.click('#cmpCancel');
   await page.locator('.msg.bot').last().locator('[data-copytext]').click();
   await page.waitForFunction(() => /Copied|copy/.test(document.querySelector('#toast').textContent));
   check(`${label}: copy says nothing was sent`, /Nothing was sent|Could not copy/.test(await page.innerText('#toast')));
@@ -459,7 +464,7 @@ async function mailAssistant(label, vp, mobile) {
   // in my voice in Mail
   await tab(page, 'mail'); await page.click('.chip[data-mcat=""]'); await page.click('.mrow:has-text("Trailer for the race")');
   await page.click('[data-myvoice]');
-  check(`${label}: mail draft "in my voice" with a sounds-like-you score`, /🪞 \d+%/.test(await page.innerText('#draftScore')), await page.innerText('#draftScore'));
+  check(`${label}: mail draft "in my voice" with a sounds-like-you score`, /Sounds like you: \d+%/.test(await page.innerText('#draftScore')), await page.innerText('#draftScore'));
   if (mobile) await page.click('[data-mback]');
   // licence states (expired / ended preview lock the clone, profile kept)
   await page.evaluate(() => window.__sb.store.saveSettings({ cloneTrial: { started: new Date(Date.now() - 20 * 864e5).toISOString() } }));
@@ -534,10 +539,191 @@ async function configured(label, vp, mobile) {
   await ctx.close();
 }
 
+// v0.6: themes, line icons, compose + send. Gmail, SMTP and Twilio are fakes; mailto:/sms: are only links. Nothing real is ever sent.
+const THEME_IDS = ['light', 'dark', 'midnight', 'forest', 'sunset', 'paper', 'contrast'];
+const EMOJI = /\p{Extended_Pictographic}/u;
+function fakeSmtp(port) {   // tiny SMTP server for the desktop e2e (loopback only)
+  const got = []; const srv = net.createServer(sock => {
+    let data = false, cur = { from: '', to: [], auth: '', data: '' }, buf = '';
+    sock.write('220 fake.test ESMTP\r\n');
+    sock.on('data', ch => { buf += ch.toString('latin1'); let i;
+      while ((i = buf.indexOf('\r\n')) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 2);
+        if (data) { if (line === '.') { data = false; got.push(cur); cur = { from: '', to: [], auth: cur.auth, data: '' }; sock.write('250 OK queued\r\n'); } else cur.data += line + '\r\n'; continue; }
+        const u = line.toUpperCase();
+        if (u.startsWith('EHLO') || u.startsWith('HELO')) sock.write('250-fake.test\r\n250 AUTH PLAIN\r\n');
+        else if (u.startsWith('AUTH PLAIN')) { cur.auth = Buffer.from(line.split(' ')[2] || '', 'base64').toString(); sock.write('235 OK\r\n'); }
+        else if (u.startsWith('MAIL FROM')) { cur.from = line; sock.write('250 OK\r\n'); }
+        else if (u.startsWith('RCPT TO')) { cur.to.push(line); sock.write('250 OK\r\n'); }
+        else if (u === 'DATA') { data = true; sock.write('354 go\r\n'); }
+        else if (u === 'QUIT') { sock.write('221 bye\r\n'); sock.end(); }
+        else sock.write('250 OK\r\n'); } });
+    sock.on('error', () => {}); });
+  return new Promise(r => srv.listen(port, '127.0.0.1', () => r({ got, close: () => srv.close() })));
+}
+function fakeTwilio(port) {
+  const got = []; const srv = http.createServer((req, res) => { let b = ''; req.on('data', c => b += c); req.on('end', () => { got.push({ url: req.url, auth: req.headers.authorization || '', body: new URLSearchParams(b) });
+    res.writeHead(201, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ sid: 'SM' + '0'.repeat(32), status: 'queued' })); }); });
+  return new Promise(r => srv.listen(port, '127.0.0.1', () => r({ got, close: () => srv.close() })));
+}
+async function v06(label, vp, mobile) {
+  const ctx = await browser.newContext(ctxOpts(vp, mobile)); const page = await newPage(ctx, label + '-v06');
+  // headless Chrome shows a blocking "open external app?" prompt for mailto:/sms:, so record those clicks instead of following them
+  await ctx.addInitScript(() => { const c = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (/^(mailto|sms):/.test(this.href)) { window.__handedOff = [...(window.__handedOff || []), this.href]; return; } return c.call(this); }; });
+  const hosts = new Set(); page.on('request', r => { const u = new URL(r.url()); if (/^https?:/.test(u.protocol)) hosts.add(u.host); });
+  await page.goto(APP, { waitUntil: 'networkidle' }); await page.waitForFunction(() => window.__sb?.ready);
+  await page.evaluate(() => window.__sb.store.saveSettings({ ownerName: 'Sam', mailMonths: 0 }));
+  await tab(page, 'imp');
+  await page.setInputFiles('#mailFiles', readdirSync(DEMOMAIL).map(f => join(DEMOMAIL, f)));
+  await page.waitForFunction(() => /email threads/.test(document.querySelector('#progress').textContent), null, { timeout: 20000 });
+  await page.setInputFiles('#files', readdirSync(DEMO).map(f => join(DEMO, f)));
+  await page.waitForFunction(() => /Added \d+ notes/.test(document.querySelector('#progress').textContent) && !/Reading/.test(document.querySelector('#progress').textContent), null, { timeout: 20000 });
+
+  // line icons, not emoji, on buttons, tabs and headings
+  await tab(page, 'mail'); await page.click('.chip[data-mcat=""]'); await page.click('.mrow:has-text("Saturday session")'); await page.waitForSelector('#mailPane #mpTitle');
+  const chrome = await page.evaluate(() => [...document.querySelectorAll('nav button, .topactions button, button, .btn, h2, h3, .chip, summary')].filter(e => !e.closest('.msg')).map(e => e.textContent.trim()).filter(Boolean));
+  const withEmoji = chrome.filter(t => EMOJI.test(t));
+  check(`${label}: buttons, tabs and headings use line icons, not emoji`, withEmoji.length === 0, withEmoji.slice(0, 6).join(' | '));
+  check(`${label}: every tab has an icon and a label`, await page.evaluate(() => [...document.querySelectorAll('#tabs button')].every(b => b.querySelector('svg.ic') && b.querySelector('em').textContent.trim())));
+  check(`${label}: icon licence shipped with the app`, (await (await page.request.get(new URL('icons/LUCIDE-LICENSE.txt', APP).href)).text()).includes('ISC'));
+  if (mobile) await page.click('[data-mback]');
+
+  // themes: each one applies, is accessible, and is remembered
+  for (const id of THEME_IDS) {
+    await tab(page, 'set'); await page.click(`#themePicker [data-theme-id=${id}]`);
+    const st = await page.evaluate(() => ({ look: document.documentElement.dataset.look, sel: document.querySelector('#themePicker [aria-checked=true]')?.dataset.themeId, meta: document.querySelector('meta[name=theme-color]').content, bg: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(), body: getComputedStyle(document.body).backgroundColor }));
+    check(`${label}: ${id} theme applies (picker, page colours, theme-color)`, st.look === id && st.sel === id && st.meta === st.bg && (id !== 'light' || st.body.includes('245')), JSON.stringify(st));
+    await tab(page, 'mail'); if (!mobile) await page.click('.mrow:has-text("Game night")');
+    await page.shot(`theme-${id}-mail`); await page.axe(`mail (${id} theme)`);
+    if (mobile) await page.evaluate(() => window.scrollTo(0, 0));
+  }
+  await tab(page, 'set'); await page.locator('#appearance').scrollIntoViewIfNeeded(); await page.shot('theme-picker'); await page.axe('settings (contrast theme)');
+  await page.click('#themeBtn');
+  check(`${label}: header theme menu opens`, await page.isVisible('#themeMenu') && (await page.getAttribute('#themeBtn', 'aria-expanded')) === 'true');
+  await page.shot('theme-menu');
+  await page.click('#themeMenu [data-theme-id=forest]');
+  check(`${label}: picking from the theme menu applies it and closes the menu`, !(await page.isVisible('#themeMenu')) && (await page.evaluate(() => document.documentElement.dataset.look)) === 'forest');
+  await page.reload({ waitUntil: 'networkidle' }); await page.waitForFunction(() => window.__sb?.ready);
+  check(`${label}: theme is remembered on this device`, (await page.evaluate(() => document.documentElement.dataset.look)) === 'forest');
+  await tab(page, 'set'); await page.click('#themePicker [data-theme-id=auto]');
+  await page.emulateMedia({ colorScheme: 'light' }); const l1 = await page.waitForFunction(() => document.documentElement.dataset.look === 'light', null, { timeout: 3000 }).then(() => 'light').catch(() => 'not light');
+  await page.emulateMedia({ colorScheme: 'dark' }); const l2 = await page.waitForFunction(() => document.documentElement.dataset.look === 'dark', null, { timeout: 3000 }).then(() => 'dark').catch(() => 'not dark');
+  check(`${label}: Auto follows the device light/dark setting live`, l1 === 'light' && l2 === 'dark', l1 + '/' + l2);
+  for (const [id, n] of [['dark', 'dark'], ['light', 'light']]) {   // the main shots for the report
+    await page.click(`#themePicker [data-theme-id=${id}]`);
+    for (const t of ['ask', 'today', 'board']) { await tab(page, t); await page.shot(`${n}-${t}`); }
+    await tab(page, 'set');
+  }
+  await page.click('#themePicker [data-theme-id=dark]');
+
+  // compose: new email checks the address; free plan can't direct-send
+  await tab(page, 'mail'); await page.click('#newMail');
+  check(`${label}: New email opens the review screen`, await page.evaluate(() => document.querySelector('#compose').open) && (await page.innerText('#cmpH')) === 'New email');
+  await page.fill('#cmpTo', 'not an address'); await page.fill('#cmpBody', 'Hello'); await page.click('#cmpSend');
+  check(`${label}: a bad address is caught before anything happens`, /Check this: not an address/.test(await page.innerText('#cmpErr')) && !(await page.evaluate(() => window.__sb.compose.lastHref.v)));
+  await page.fill('#cmpTo', 'Jordan <jordan@friends.example>, coach@swimclub.example'); await page.fill('#cmpSubj', 'Saturday');
+  const rv = await page.innerText('#cmpReview');
+  check(`${label}: review line shows exactly who it goes to`, /Opens to 2 people/.test(rv) && /Jordan <jordan@friends\.example>/.test(rv) && /coach@swimclub\.example/.test(rv), rv.replace(/\n/g, ' '));
+  const opts = await page.locator('#cmpVia option').allInnerTexts();
+  check(`${label}: free plan: email app first, Gmail marked Pro${process.env.DESKTOP ? ', SMTP offered in the desktop app' : ', SMTP only in the desktop app'}`, /My email app/.test(opts[0]) && opts.some(o => /Gmail.*\(Pro\)/.test(o)) && opts.some(o => /SMTP/.test(o)) === !!process.env.DESKTOP, opts.join(' | '));
+  await page.selectOption('#cmpVia', 'gmail'); await page.click('#cmpSend');
+  check(`${label}: free plan: direct send explains Pro, sends nothing`, /part of Pro/.test(await page.innerText('#cmpErr')) && ![...hosts].includes('gmail.googleapis.com'));
+  await page.selectOption('#cmpVia', 'mailto'); await page.shot('compose-new');
+  await page.axe('compose (email)');
+  await page.click('#cmpSend'); await page.waitForFunction(() => !document.querySelector('#compose').open);
+  const mh = await page.evaluate(() => window.__handedOff?.at(-1) === window.__sb.compose.lastHref.v ? window.__sb.compose.lastHref.v : 'not handed off');
+  check(`${label}: email app hand-off is a mailto with both people and the subject`, /^mailto:jordan@friends\.example,coach@swimclub\.example\?/.test(mh) && /subject=Saturday/.test(mh) && /body=Hello/.test(mh) && !(await page.evaluate(() => document.querySelector('#compose').open)), mh);
+  // text: phone number normalised, segment count, sms: link
+  await page.click('#newText');
+  await page.fill('#cmpPhone', '0412 345 678'); await page.fill('#cmpBody', 'On my way!');
+  const tr = await page.innerText('#cmpReview'), tc = await page.innerText('#cmpCount');
+  check(`${label}: text: number shown in full (+61) with a length count`, /Opens to/.test(tr) && /\+61412345678/.test(tr) && /10 characters · 1 text/.test(tc), tr.replace(/\n/g, ' ') + ' / ' + tc);
+  await page.shot('compose-text'); await page.axe('compose (text)');
+  await page.click('#cmpSend'); await page.waitForFunction(() => !document.querySelector('#compose').open);
+  const sh = await page.evaluate(() => window.__handedOff?.at(-1) === window.__sb.compose.lastHref.v ? window.__sb.compose.lastHref.v : 'not handed off');
+  check(`${label}: text hand-off is an sms: link (${mobile ? 'iPhone' : 'desktop'} format)`, mobile ? sh === 'sms:+61412345678&body=On%20my%20way!' : sh === 'sms:+61412345678?body=On%20my%20way!', sh);
+  const lg = await page.evaluate(() => window.__sb.compose.log.map(x => x.status + ':' + x.via));
+  check(`${label}: hand-offs logged as "opened", not "sent"`, lg.join() === 'handed:sms,handed:mailto', lg.join());
+
+  // reply from a thread: right person, Re: subject, threading
+  await page.click('.chip[data-mcat=""]'); await page.click('.mrow:has-text("Saturday session")'); await page.waitForSelector('#mailPane [data-reply]');
+  await page.click('#mailPane [data-reply]');
+  const rto = await page.inputValue('#cmpTo'), rsub = await page.inputValue('#cmpSubj'), rbody = await page.inputValue('#cmpBody');
+  check(`${label}: Reply → review screen: to the sender, Re: subject, the draft`, /riley@/.test(rto) && rsub === 'Re: Saturday session' && /^Hi Coach Riley,/.test(rbody) && (await page.innerText('#cmpH')) === 'Reply', `${rto} / ${rsub}`);
+  await page.shot('compose-reply');
+  await page.click('#cmpCancel');
+  if (mobile) await page.click('[data-mback]');
+
+  // Pro: Gmail send through a mocked Google sign-in + mocked Gmail API; Undo really stops it
+  if (SIGN) {
+    const key = await issueKey(SIGN, { id: 'e2e-send-' + label });
+    await tab(page, 'set'); await page.fill('#licenceKey', key); await page.click('#activate'); await page.waitForSelector('#proOn:not(.hidden)');
+    await page.evaluate(() => window.__sb.store.saveSettings({ gmailClientId: 'test-client.apps.googleusercontent.com', mailMe: ['sam@home.example'], sendDelay: 5 }));
+    let scope = '', sends = [], fail = 0;
+    await ctx.route('https://accounts.google.com/**', r => { const u = new URL(r.request().url()); scope = u.searchParams.get('scope');
+      r.fulfill({ status: 302, headers: { Location: `${u.searchParams.get('redirect_uri')}#access_token=fake-send-token&token_type=Bearer&expires_in=3599&state=${u.searchParams.get('state')}` } }); });
+    await ctx.route('https://gmail.googleapis.com/**', r => { const q = r.request(); sends.push({ method: q.method(), path: new URL(q.url()).pathname, auth: q.headers().authorization, body: q.postData() });
+      if (fail) { fail--; return r.fulfill({ status: 401, contentType: 'application/json', body: '{"error":{"code":401}}' }); }
+      r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: 'sent-' + sends.length, threadId: 't1' }) }); });
+    await tab(page, 'mail'); await page.click('.chip[data-mcat=""]'); await page.click('.mrow:has-text("Saturday session")'); await page.click('#mailPane [data-reply]');
+    await page.selectOption('#cmpVia', 'gmail');
+    const gr = await page.innerText('#cmpReview');
+    check(`${label}: Gmail review line: who, from which account, undo window`, /Sends to/.test(gr) && /riley@/.test(gr) && /via Gmail as sam@home\.example/.test(gr) && /5-second undo/.test(gr), gr.replace(/\n/g, ' '));
+    await page.shot('compose-gmail');
+    await page.click('#cmpSend');
+    await page.waitForFunction(() => /Sending to .* in \ds/.test(document.querySelector('#toast').textContent), null, { timeout: 10000 });
+    await page.screenshot({ path: join(OUT, `${label}-v06-undo-toast.png`) });
+    check(`${label}: Gmail asks only for the send permission, at send time`, scope === 'https://www.googleapis.com/auth/gmail.send', scope);
+    await page.locator('#toastAct').click();
+    await page.waitForTimeout(6500);
+    check(`${label}: Undo stops the send — nothing reaches Gmail, draft comes back`, sends.length === 0 && await page.evaluate(() => document.querySelector('#compose').open) && /^Hi Coach Riley,/.test(await page.inputValue('#cmpBody')), 'requests: ' + sends.length);
+    await page.selectOption('#cmpVia', 'gmail'); await page.click('#cmpSend');
+    await page.waitForFunction(() => /Sent to/.test(document.querySelector('#toast').textContent), null, { timeout: 15000 });
+    const s0 = sends[0] || {}, raw = s0.body ? Buffer.from(JSON.parse(s0.body).raw, 'base64url').toString() : '';
+    check(`${label}: Gmail send (mocked): one POST to messages/send with the token`, sends.length === 1 && s0.method === 'POST' && s0.path === '/gmail/v1/users/me/messages/send' && s0.auth === 'Bearer fake-send-token', JSON.stringify({ n: sends.length, p: s0.path }));
+    check(`${label}: the sent email has the right From/To/Subject and threads as a reply`, /^From: Sam <sam@home\.example>$/m.test(raw) && /^To: .*riley@/m.test(raw) && /^Subject: Re: Saturday session$/m.test(raw) && /^In-Reply-To: <.+>$/m.test(raw), raw.split('\r\n\r\n')[0].replace(/\r\n/g, ' | ').slice(0, 300));
+    const after = await page.evaluate(async () => ({ log: window.__sb.compose.log[0], saved: JSON.stringify(window.__sb.store.settings) + JSON.stringify(localStorage) + JSON.stringify(await window.__sb.store.getKV('sentLog')) }));
+    check(`${label}: sent log records it; the token is never saved`, after.log.status === 'sent' && after.log.via === 'gmail' && !after.saved.includes('fake-send-token'));
+    await page.waitForFunction(() => /Replied via Gmail/.test(document.querySelector('#mailPane').textContent), null, { timeout: 5000 }).catch(() => {});
+    const pane = await page.innerText('#mailPane');
+    check(`${label}: the thread shows it was replied to and is marked handled`, /Replied via Gmail/.test(pane) && /marked this as handled/.test(pane), pane.split('\n').find(l => /Replied|handled/.test(l)));
+    await page.shot('thread-replied');
+    // an expired token: clear error, message kept
+    fail = 1; await page.click('#mailPane [data-reply]'); await page.selectOption('#cmpVia', 'gmail'); await page.click('#cmpSend');
+    await page.waitForFunction(() => /Not sent/.test(document.querySelector('#toast').textContent), null, { timeout: 15000 });
+    check(`${label}: a Gmail error says what to do and keeps the draft`, /sign in again/i.test(await page.innerText('#toast')) && await page.isVisible('#toastAct'));
+    if (mobile) await page.click('[data-mback]').catch(() => {});
+
+    // desktop app only: SMTP and Twilio through local fakes
+    if (process.env.DESKTOP) {
+      const smtp = await fakeSmtp(Number(process.env.SB_E2E_SMTP_PORT || 8813)), tw = await fakeTwilio(Number(process.env.SB_E2E_TWILIO_PORT || 8814));
+      await page.evaluate(p => window.__sb.store.saveSettings({ smtp: { host: '127.0.0.1', port: p, user: 'sam@home.example', from: 'sam@home.example' }, twilio: { sid: 'AC' + 'a'.repeat(32), from: '+61400000000' } }), Number(process.env.SB_E2E_SMTP_PORT || 8813));
+      await tab(page, 'mail'); await page.click('#newMail'); await page.fill('#cmpTo', 'jordan@friends.example'); await page.fill('#cmpSubj', 'Game night'); await page.fill('#cmpBody', 'Count me in.');
+      await page.selectOption('#cmpVia', 'smtp');
+      check(`${label}: SMTP asks for the app password (not saved)`, await page.isVisible('#cmpSecret'));
+      await page.fill('#cmpSecret', 'app-pass-test'); await page.click('#cmpSend');
+      for (let i = 0; i < 60 && !smtp.got.length; i++) await page.waitForTimeout(250);
+      const m0 = smtp.got[0] || { to: [], data: '' };
+      check(`${label}: SMTP send through the desktop app reaches the (fake) server`, smtp.got.length === 1 && /jordan@friends\.example/.test(m0.to.join()) && /^Subject: Game night$/m.test(m0.data) && m0.auth.includes('app-pass-test'), JSON.stringify({ n: smtp.got.length, to: m0.to }));
+      await page.click('#newText'); await page.fill('#cmpPhone', '0412 345 678'); await page.fill('#cmpBody', 'See you soon'); await page.selectOption('#cmpVia', 'twilio');
+      await page.fill('#cmpSecret', 'tw-token-test'); await page.shot('compose-twilio'); await page.click('#cmpSend');
+      for (let i = 0; i < 60 && !tw.got.length; i++) await page.waitForTimeout(250);
+      const t0 = tw.got[0];
+      check(`${label}: Twilio text through the desktop app reaches the (fake) API`, tw.got.length === 1 && t0.url === `/2010-04-01/Accounts/AC${'a'.repeat(32)}/Messages.json` && t0.body.get('To') === '+61412345678' && t0.body.get('From') === '+61400000000' && t0.body.get('Body') === 'See you soon', JSON.stringify({ n: tw.got.length, url: t0?.url }));
+      check(`${label}: SMTP password and Twilio token are never saved`, await page.evaluate(async () => { const s = JSON.stringify(window.__sb.store.settings) + JSON.stringify(localStorage) + JSON.stringify(await window.__sb.store.getKV('sentLog')); return !/app-pass-test|tw-token-test/.test(s); }));
+      smtp.close(); tw.close();
+    }
+  }
+  check(`${label}: v0.6: no requests to unexpected hosts`, [...hosts].every(h => [new URL(APP).host, 'accounts.google.com', 'gmail.googleapis.com'].includes(h)), [...hosts].join(','));
+  page.errors = page.errors.filter(e => !/status of 401/.test(e));   // the deliberate expired-token test
+  check(`${label}: v0.6: no page errors`, !page.errors.length, page.errors.join(' | ').slice(0, 300));
+  await ctx.close();
+}
+
 for (const [label, vp, m] of [['desktop', { width: 1366, height: 900 }, false], ['phone', { width: 390, height: 844 }, true]]) {
   if (process.env.ONLY && process.env.ONLY !== label) continue;
   if (!process.env.MAILONLY) { await landing(label, vp, m); await app(label, vp, m); await configured(label, vp, m); }
-  await mailAssistant(label, vp, m);
+  if (!process.env.V06ONLY) await mailAssistant(label, vp, m);
+  await v06(label, vp, m);
 }
 await browser.close();
 const fails = results.filter(r => !r.ok);

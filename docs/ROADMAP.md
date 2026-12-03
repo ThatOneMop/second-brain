@@ -47,6 +47,13 @@ See RESEARCH.md and PLAN.md.
 - Billing: separate **yearly** licence (signed SB1 key with an expiry date, checked offline), 14-day free preview per
   device, renewal reminder 30 days before the end. Checkout "Coming soon".
 
+### v0.6 status (3 Dec 2026) — new look + sending
+- Done: redesign — Lucide line icons (ISC, bundled, offline) instead of emoji on buttons/tabs/headings; sidebar on wide screens, bottom bar on phones; calmer cards, focus rings, empty states.
+- Done: 8 themes (Auto, Light, Dark, Midnight, Forest, Sunset, Paper, High contrast) — free, saved per device, picker in Settings + a Theme menu; each passes axe colour-contrast checks. Pro accents layer on top.
+- Done: sending — a review screen (who it goes to, how, when) for replies, new emails and texts. Free: mailto: / sms: hand-off. Pro: Gmail API (own client ID, gmail.send asked at send time), SMTP and Twilio via the desktop app (own accounts; secrets in memory only). Undo window (5–30 s), sent log, threads show "Replied via …". My Clone and the assistant can only open the review screen.
+- Tested with fakes only (mocked Google + Gmail API, local fake SMTP and Twilio servers). No real email or text has been sent.
+- Next: scheduled send ("send at 8am"), contact suggestions from your mail, Outlook/Microsoft Graph send.
+
 ### Future — 🧍 My Clone 3D avatar (not built)
 A 3D version of **you** that your clone speaks through.
 - **Self-only, with consent:** you make an avatar of yourself only — never of other people. No cloning of real voices:

@@ -62,7 +62,7 @@ export const PRO_FEATURES = {
   accent: 'Accent colours',
   calendar: 'Calendar export of your to-dos (.ics with reminders)',
   aimail: 'AI email sorting, summaries and reply drafts (with your own AI)',
-  mailconnect: 'Connect Gmail or IMAP directly (no export files)',
+  mailconnect: 'Connect Gmail or IMAP directly, and send with your own Gmail, SMTP or Twilio',
 };
 export const isPro = (settings) => !!(settings && settings.licence && settings.licence.plan === 'pro');
 export const CLONE_TRIAL_DAYS = 14;

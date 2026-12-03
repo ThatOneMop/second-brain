@@ -5,14 +5,15 @@
 // Both just produce .eml files for the normal importer, so nothing new can go wrong in parsing.
 import { PRODUCT_NAME } from './config.js';
 export const GMAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.readonly';
+export const GMAIL_SEND_SCOPE = 'https://www.googleapis.com/auth/gmail.send';   // asked for only when you send
 const API = 'https://gmail.googleapis.com/gmail/v1/users/me/messages';
 const LABELS = { INBOX: 'Inbox', SENT: 'Sent', SPAM: 'Spam', TRASH: 'Trash', IMPORTANT: 'Important', STARRED: 'Starred', DRAFT: 'Drafts', CHAT: 'Chat',
   CATEGORY_PROMOTIONS: 'Category Promotions', CATEGORY_SOCIAL: 'Category Social', CATEGORY_UPDATES: 'Category Updates', CATEGORY_FORUMS: 'Category Forums', CATEGORY_PERSONAL: 'Category Personal' };
 
-export function gmailAuthUrl({ clientId, redirectUri, state }) {
+export function gmailAuthUrl({ clientId, redirectUri, state, scope = GMAIL_SCOPE }) {
   if (!clientId || !/\S/.test(clientId)) throw new Error('Add your own Google OAuth client ID in Settings → Email first.');
   const u = new URL('https://accounts.google.com/o/oauth2/v2/auth');
-  for (const [k, v] of Object.entries({ client_id: clientId.trim(), redirect_uri: redirectUri, response_type: 'token', scope: GMAIL_SCOPE, state, include_granted_scopes: 'true', prompt: 'consent' })) u.searchParams.set(k, v);
+  for (const [k, v] of Object.entries({ client_id: clientId.trim(), redirect_uri: redirectUri, response_type: 'token', scope, state, include_granted_scopes: 'true', prompt: 'consent' })) u.searchParams.set(k, v);
   return u.toString();
 }
 

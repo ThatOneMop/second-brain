@@ -82,6 +82,8 @@ func main() {
 		quit <- struct{}{}
 	})
 	mux.HandleFunc("/__sb_imap", func(w http.ResponseWriter, r *http.Request) { last.Store(time.Now().Unix()); imapHandler(w, r) })
+	mux.HandleFunc("/__sb_smtp", func(w http.ResponseWriter, r *http.Request) { last.Store(time.Now().Unix()); smtpHandler(w, r) })
+	mux.HandleFunc("/__sb_sms", func(w http.ResponseWriter, r *http.Request) { last.Store(time.Now().Unix()); smsHandler(w, r) })
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		last.Store(time.Now().Unix())
 		h := w.Header()

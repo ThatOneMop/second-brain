@@ -21,6 +21,9 @@ to Google, with **read-only** access, and nobody else is involved.
    - Audience: **External**, and leave it in **Testing**.
    - **Test users → Add users** → add the Gmail address(es) you'll connect.
    - Data access / scopes: add `https://www.googleapis.com/auth/gmail.readonly` (read-only).
+     Want to **send** replies straight from Gmail too (v0.6+)? Also add
+     `https://www.googleapis.com/auth/gmail.send` (send only — it can't read or delete anything).
+     The app asks for it only the first time you press Send with Gmail, never before.
 4. **Clients → Create client** (or "Credentials → Create credentials → OAuth client ID"):
    - Application type: **Web application**.
    - Authorised JavaScript origins: `https://thatonemop.github.io`
@@ -51,3 +54,10 @@ to Google, with **read-only** access, and nobody else is involved.
 The Gmail flow was built from Google's documentation and tested end-to-end against a **mock** of
 Google's sign-in and the Gmail API. It hasn't been run against a real Google account. If something
 fails, Takeout files always work.
+
+## Sending with Gmail (v0.6+, Pro, optional)
+
+In the review screen choose **Send with → Gmail — send directly**. The first time, Google asks you
+to allow *Send email on your behalf* (`gmail.send`). The sign-in is kept in that tab's memory only
+(about 50 minutes) and never saved. Every send shows exactly who it goes to and waits a few seconds
+(Settings → Email → Sending) so you can press **Undo**. Nothing is ever sent automatically.

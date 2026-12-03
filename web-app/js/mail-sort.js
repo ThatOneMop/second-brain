@@ -5,10 +5,10 @@ import { findDue } from './dates.js';
 import { chatLLM } from './brain.js';
 
 export const CATEGORIES = [
-  { id: 'Action', label: 'Important / Action', icon: '⚡', view: true },
-  { id: 'School', label: 'School', icon: '🏫' }, { id: 'Sport', label: 'Sport / Swim', icon: '🏊' }, { id: 'Moto', label: 'Moto', icon: '🏍️' },
-  { id: 'Other', label: 'Personal & other', icon: '✉️' }, { id: 'Receipts', label: 'Receipts', icon: '🧾' },
-  { id: 'Newsletters', label: 'Newsletters', icon: '📰' }, { id: 'Promotions', label: 'Promotions', icon: '🏷️' }, { id: 'Spam-ish', label: 'Spam-ish', icon: '🚫' },
+  { id: 'Action', ic: 'zap', label: 'Important / Action', icon: '⚡', view: true },
+  { id: 'School', ic: 'school', label: 'School', icon: '🏫' }, { id: 'Sport', ic: 'waves', label: 'Sport / Swim', icon: '🏊' }, { id: 'Moto', ic: 'bike', label: 'Moto', icon: '🏍️' },
+  { id: 'Other', ic: 'user-round', label: 'Personal & other', icon: '✉️' }, { id: 'Receipts', ic: 'receipt', label: 'Receipts', icon: '🧾' },
+  { id: 'Newsletters', ic: 'newspaper', label: 'Newsletters', icon: '📰' }, { id: 'Promotions', ic: 'tag', label: 'Promotions', icon: '🏷️' }, { id: 'Spam-ish', ic: 'shield-alert', label: 'Spam-ish', icon: '🚫' },
 ];
 export const SORTABLE = CATEGORIES.filter(c => !c.view).map(c => c.id);
 const TOPICS = {

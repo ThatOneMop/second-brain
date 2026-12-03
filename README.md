@@ -1,4 +1,4 @@
-# 🧠 Second Brain — your Chief of Staff
+# Second Brain — your Chief of Staff
 
 **Website:** <https://thatonemop.github.io/second-brain/> · **Open the app:** <https://thatonemop.github.io/second-brain/app/> · **Download:** [latest release](https://github.com/ThatOneMop/second-brain/releases/latest)
 
@@ -10,8 +10,10 @@ One app that reads your chats from **ChatGPT, Claude, Gemini, Grok, Copilot, Per
 - 📬 **Email sorter (new in v0.5):** bring in Gmail (Takeout), Apple Mail, Thunderbird or Outlook email (`.mbox`, `.eml`, `.zip`). It's sorted **on your device** into ⚡ Needs you, School, Sport / Swim, Moto, Personal, Receipts, Newsletters, Promotions and Spam-ish — each with *why* — plus a one-line summary, the to-dos people asked of you (straight onto your to-do list) and a reply draft you copy. **It never sends email.**
 - 🤖 **Assistant (new in v0.5):** *"plan my day"*, *"remind me to email coach by Friday"*, *"done: air filter"*, *"note: …"*, *"which emails need a reply?"*, *"summarise this week"* — with Undo and sources. Press **N** (or ＋) anywhere for quick capture.
 - ✅ **Chief of Staff:** to-dos with due dates pulled from your chats ("by Friday", "next week", "due 12/3"), reminders, a **status board** per area, "what changed since last time", and a weekly digest.
+- 🎨 **New look (v0.6):** a calmer design with line icons instead of emoji, a sidebar on big screens, and **8 themes** — Auto, Light, Dark, Midnight, Forest, Sunset, Paper and High contrast (Settings → Appearance, or the Theme button). Saved on each device.
+- ✉️ **Send replies and texts (v0.6):** from 📬 Mail press **Review & send** (or **New email** / **New text**). The review screen shows exactly who it goes to; nothing goes out until you press **Send**. Free: hand it to your own email app or your phone's messages app. Pro: send directly with your own Gmail, SMTP (desktop app) or Twilio (desktop app) — with an **Undo** window.
 - 📱 **Phone + computer:** install it like an app, works offline — or use the **desktop app** for Windows, Mac and Linux.
-- ⭐ **Free or Pro:** everything core is free (up to 1,000 notes). **Pro** (A$29 one-off, *coming soon*) adds unlimited notes, the AI brain, a weekly review, encrypted backups and colour themes. See [Free vs Pro](#free-vs-pro).
+- ⭐ **Free or Pro:** everything core is free (up to 1,000 notes). **Pro** (A$29 one-off, *coming soon*) adds unlimited notes, the AI brain, a weekly review, encrypted backups, accent colours and direct sending (Gmail, SMTP, Twilio). See [Free vs Pro](#free-vs-pro).
 
 ---
 
@@ -107,12 +109,35 @@ Type in the 💬 **Assistant** box, e.g. *"What's the status of my game?"*, *"Wh
 3. Use the chips: **⚡ Needs you** shows threads where a real person asked *you* something you haven't answered. Open one to see:
    - **Why here** — the reason it was sorted that way (your rule, Gmail's label, a receipt total, school words…).
    - **Summary**, and the **to-dos** it added to your list (e.g. *"Send Coach Riley your race number by Thursday"*).
-   - **Draft a reply** — 👍 Yes / 🙅 No thanks / ❓ Ask a question / 🙏 Thanks. Edit it, then **Copy** or **Open in my email app**. Second Brain never sends anything.
+   - **Draft a reply** — 👍 Yes / 🙅 No thanks / ❓ Ask a question / 🙏 Thanks. Edit it, then **Review & send** (see below), **Copy**, or **Open in my email app**. Nothing is ever sent unless you review it and press Send.
    - **Move to** — fix a wrong sort; choose whether that sender (or their whole domain) always goes there. Undo is in the message that pops up.
    - **✓ Mark as handled** once you've dealt with it. A new reply in the thread brings it back.
 4. Spam-ish threads get a warning (lookalike senders such as `paypa1`, "you've won", urgent password requests) and no reply button.
 
 **Pro extras:** ✨ AI sort, AI summary and AI draft with your own Ollama or OpenRouter (AI sort sends only each email's subject, sender and a short snippet); **Connect Gmail** with your own Google client ID ([setup guide](docs/GMAIL-SETUP.md) — needs an adult for the Google Cloud account); **IMAP** in the desktop app (TLS only, app password used once and never saved).
+
+## 3b-2. ✉️ Sending email and texts (v0.6)
+
+Nothing is sent automatically — ever. Every message goes through the **review screen**:
+
+1. In 📬 Mail open a thread and press **Review & send**, or press **New email** / **New text**.
+   (My Clone's drafts have a **Review & send** button too; it only opens this screen.)
+2. Check **To** (and Cc), the subject and the message. The review line says exactly who it goes to
+   and how, e.g. *Sends to Coach Riley &lt;riley@moto.example&gt; via Gmail as sam@home.example, after a
+   10-second undo window.* Phone numbers are shown in full (+61…).
+3. Pick **Send with**:
+
+| Send with | Plan | What happens |
+|---|---|---|
+| My email app | Free | Opens a ready-made draft in your own email app; you press send there |
+| My phone's messages app | Free | Opens your messages app (an `sms:` link) with the text filled in |
+| Gmail — send directly | Pro | Sends from your Gmail with your own Google client ID; Google asks you to allow sending the first time ([setup](docs/GMAIL-SETUP.md)) |
+| SMTP — through the desktop app | Pro | Your email provider's outgoing server + an app password (asked when you send, never saved; encrypted connections only) |
+| Twilio — through the desktop app | Pro | Your own Twilio account (needs an adult account holder; Twilio charges per text); the auth token is asked when you send, never saved |
+
+4. Press **Send** (or Ctrl/⌘+Enter). Direct sends wait **10 seconds** (5–30, Settings → Email →
+   Sending) with an **Undo** button — Undo brings your message back to edit. Replies are threaded
+   (In-Reply-To/References), the thread shows *Replied via Gmail · 1:01 pm* and is marked handled.
 
 ## 3c. 🤖 The assistant
 
@@ -142,7 +167,7 @@ pretend to be someone else; there's no voice or face cloning) and press **Build 
   phrases you use, what you're into and what you think. Add "always say" / "never say" words and a short "about me".
 - **Ask it as you:** *what do I think about the new kart?* — first-person answers quoting your own writing, with sources.
   Offline by default; with your own AI key (OpenRouter, Pro) it writes fuller answers from your style profile and samples.
-- **Draft in your voice:** `draft: tell Coach Riley I can make it on Saturday` — **copy-only, it never sends anything**.
+- **Draft in your voice:** `draft: tell Coach Riley I can make it on Saturday` — **My Clone never sends anything** — Copy it, or press **Review & send** to check who it goes to and send it yourself.
   In 📬 Mail, **🪞 In my voice** rewrites a reply draft and shows a sounds-like-you score.
 - **Would I say this?** paste a message → a score and what to change; **✍️ Put it in my voice** fixes the easy bits.
 - **Yours to keep or delete:** ⬇ Export my clone (a JSON file) or 🗑 Delete my clone (your notes are untouched).
@@ -194,12 +219,14 @@ pyinstaller --onefile --name SecondBrain --add-data "web:web" --add-data "web-ap
 | Smart search on your device (understands meaning) | ✅ | ✅ |
 | To-dos with due dates, reminders, status board, "what changed" | ✅ | ✅ |
 | Desktop app (Windows, Mac, Linux) | ✅ | ✅ |
-| Backup, restore, Markdown export, dark/light theme | ✅ | ✅ |
+| Backup, restore, Markdown export, 8 themes (Auto, Light, Dark, Midnight, Forest, Sunset, Paper, High contrast) | ✅ | ✅ |
+| ✉️ Review & send through your own email app or phone's messages app | ✅ | ✅ |
 | 📬 Email import (.mbox/.eml/Takeout), on-device sorting, rules, summaries, to-dos, reply drafts | ✅ | ✅ |
 | 🤖 Assistant actions, plan my day, week recap, quick capture | ✅ | ✅ |
 | Notes | up to 1,000 (email doesn't count) | unlimited |
 | AI email sorting, summaries and reply drafts (your own AI) | — | ✅ |
 | Connect Gmail (your own Google client ID) or IMAP (desktop app) | — | ✅ |
+| Send directly: Gmail (your own client ID), SMTP or Twilio texts (desktop app, your own accounts), with Undo | — | ✅ |
 | AI brain (Ollama local, or your own OpenRouter key) | — | ✅ |
 | Weekly digest (what changed, what's next, quiet projects) — copy, download, print | — | ✅ |
 | Calendar export of to-dos (`.ics` with reminders) | — | ✅ |

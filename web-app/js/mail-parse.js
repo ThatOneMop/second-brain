@@ -217,7 +217,7 @@ const lastInRaw = (raw, isMe) => [...raw].reverse().find(m => !isMe(m.from)) || 
 export function threadDoc(thread, { me = [] } = {}) {
   const mine = new Set(me.map(x => x.toLowerCase())), isMe = a => a && mine.has(a.addr);
   const ms = thread.messages.slice(-20).map(m => ({ from: m.from, to: m.to, cc: m.cc, date: m.date ? localIso(m.date) : '', subject: m.subject,
-    text: stripQuoted(m.text).slice(0, 4000), attachments: m.attachments.map(a => a.name) }));
+    text: stripQuoted(m.text).slice(0, 4000), attachments: m.attachments.map(a => a.name), ...(m.messageId ? { messageId: m.messageId, refs: m.references.slice(-10) } : {}) }));
   const raw = thread.messages, first = raw.find(m => !isMe(m.from)) || raw[0], last = ms[ms.length - 1];
   const lastIn = [...ms].reverse().find(m => !isMe(m.from)) || null;
   const people = new Map(); for (const m of raw) for (const a of [m.from, ...m.to, ...m.cc]) if (a?.addr && !people.has(a.addr)) people.set(a.addr, a);
