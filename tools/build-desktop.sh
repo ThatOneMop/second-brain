@@ -6,8 +6,8 @@ VER="${1:?version, e.g. 0.5.0}"; ROOT="$(cd "$(dirname "$0")/.." && pwd)"; OUT="
 D="$ROOT/desktop"; rm -rf "$D/webapp" "$OUT"; mkdir -p "$OUT"; cp -a "$ROOT/web-app" "$D/webapp"
 (cd "$D" && go test -count=1 ./... >/dev/null) || { echo "desktop tests failed"; exit 1; }
 ICON="$ROOT/web-app/icons/icon-512.png"
-# Brand: read from the ONE constant in web-app/js/config.js (company: '...') so a rename is a one-line change.
-BRAND="$(sed -n "s/^ *company: '\([^']*\)'.*/\1/p" "$ROOT/web-app/js/config.js")"; BRAND="${BRAND:-Second Brain}"
+# Brand: read from the ONE constant in web-app/js/config.js (productName: '...') so a rename is a one-line change.
+BRAND="$(sed -n "s/^ *productName: '\([^']*\)'.*/\1/p" "$ROOT/web-app/js/config.js")"; BRAND="${BRAND:-Second Brain}"
 BID="${BRAND// /}"; BSLUG="$(echo "$BRAND" | tr '[:upper:] ' '[:lower:]-')"
 # Windows icon + version info (go-winres), if installed
 WINRES="$(command -v go-winres || echo "$HOME/go/bin/go-winres")"

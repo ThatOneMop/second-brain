@@ -1,7 +1,9 @@
 // Landing page: fill in the price and the Pro button from the shared config.
 import { CONFIG } from './app/js/config.js';
 const $ = s => document.querySelector(s);
-for (const el of document.querySelectorAll('[data-brand]')) el.textContent = CONFIG.company;   // brand comes from app/js/config.js only
+for (const el of document.querySelectorAll('[data-brand]')) el.textContent = CONFIG.productName;   // product name: config.js only
+for (const el of document.querySelectorAll('[data-company]')) el.textContent = CONFIG.companyName || CONFIG.productName;
+if (CONFIG.productName !== 'Second Brain') document.title = document.title.replace('Second Brain', CONFIG.productName);
 if (matchMedia('(display-mode: standalone)').matches) location.replace('app/');   // installed app opened at the old address
 for (const el of document.querySelectorAll('[data-price]')) el.textContent = CONFIG.proPrice;
 for (const el of document.querySelectorAll('[data-price-note]')) el.textContent = CONFIG.proPriceNote;

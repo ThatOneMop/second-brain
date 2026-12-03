@@ -65,7 +65,7 @@ async function landing(label, vp, mobile) {
   check(`${label}: price shown`, (await page.innerText('#pricing')).includes(cfg.proPrice));
   const pr = await page.innerText('#pricing');
   check(`${label}: My Clone yearly plan shown, Coming soon, preview free`, pr.includes(cfg.clonePrice) && /per year/.test(pr) && (cfg.cloneCheckoutUrl || (await page.isVisible('#cloneSoon') && /nothing to pay/.test(pr))), pr.slice(-300));
-  check(`${label}: brand comes from the one config constant`, (await page.innerText('header .logo')).trim() === cfg.company && (await page.innerText('footer')).includes(cfg.company));
+  check(`${label}: brand comes from the one config constant`, (await page.innerText('header .logo')).trim() === cfg.productName && (await page.innerText('footer')).includes(cfg.companyName || cfg.productName));
   check(`${label}: My Clone section + 3D avatar on the roadmap`, await page.isVisible('#clone') && /3D avatar/.test(await page.textContent('#faq')));
   await page.shot('00-landing');
   await page.locator('#pricing').scrollIntoViewIfNeeded(); await page.shot('00-pricing');
@@ -521,16 +521,16 @@ async function mailAssistant(label, vp, mobile) {
 async function configured(label, vp, mobile) {
   if (appOnly) return;
   const ctx = await browser.newContext({ ...ctxOpts(vp, mobile), serviceWorkers: 'block' });
-  await ctx.route('**/app/js/config.js', async r => { const res = await r.fetch(); const body = (await res.text()).replace("checkoutUrl: ''", "checkoutUrl: 'https://example.com/test-checkout'").replace("cloneCheckoutUrl: ''", "cloneCheckoutUrl: 'https://example.com/test-clone'").replace("company: 'Second Brain'", "company: 'Brandtest Co'"); r.fulfill({ response: res, body }); });
+  await ctx.route('**/app/js/config.js', async r => { const res = await r.fetch(); const body = (await res.text()).replace("checkoutUrl: ''", "checkoutUrl: 'https://example.com/test-checkout'").replace("cloneCheckoutUrl: ''", "cloneCheckoutUrl: 'https://example.com/test-clone'").replace("productName: 'Second Brain'", "productName: 'Brandtest'").replace("companyName: ''", "companyName: 'Testco Makers'"); r.fulfill({ response: res, body }); });
   const page = await newPage(ctx, label);
   await page.goto(BASE, { waitUntil: 'networkidle' });
   check(`${label}: with a checkout link set, landing shows Buy button`, (await page.getAttribute('#buyPro', 'href')) === 'https://example.com/test-checkout' && /Buy Pro/.test(await page.innerText('#buyPro')) && !(await page.isVisible('#proSoon')));
-  check(`${label}: one-line brand swap renames the site`, (await page.innerText('header .logo')).trim() === 'Brandtest Co' && (await page.innerText('footer')).includes('Brandtest Co'));
+  check(`${label}: one-line product + company name swap renames the site`, (await page.innerText('header .logo')).trim() === 'Brandtest' && (await page.innerText('footer')).includes('Testco Makers') && /Brandtest/.test(await page.title()));
   check(`${label}: with a My Clone link set, the yearly buy link shows`, (await page.getAttribute('#buyCloneNote a', 'href')) === 'https://example.com/test-clone' && !(await page.isVisible('#cloneSoon')));
   await page.locator('#pricing').scrollIntoViewIfNeeded(); await page.shot('00-pricing-configured');
   await page.goto(APP, { waitUntil: 'networkidle' }); await page.waitForFunction(() => window.__sb?.ready); await tab(page, 'set');
   check(`${label}: with a checkout link set, in-app Get Pro links to it`, (await page.getAttribute('#buyBtn', 'href')) === 'https://example.com/test-checkout');
-  check(`${label}: one-line brand swap renames the app`, (await page.innerText('.brand b')).trim() === 'Brandtest Co');
+  check(`${label}: one-line brand swap renames the app`, (await page.innerText('.brand b')).trim() === 'Brandtest');
   await ctx.close();
 }
 

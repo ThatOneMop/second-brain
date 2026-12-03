@@ -223,7 +223,7 @@ Neither is **on sale yet**: the pricing page shows "Coming soon" until the payme
 
 ## For developers
 
-- **Brand name:** the company/brand name lives in ONE place — `company:` in `web-app/js/config.js`. The app, the site, the installed-app name (`tools/build-site.sh`) and the desktop builds (`tools/build-desktop.sh`, `-X main.brand`) all read it.
+- **Names:** two constants in `web-app/js/config.js` — `productName` (PRODUCT_NAME: the app, the site, the installed-app name via `tools/build-site.sh`, and the desktop builds via `tools/build-desktop.sh` / `-X main.brand` all read it) and `companyName` (COMPANY_NAME: the © footer; empty = not chosen yet). Renaming is a one-line change each.
 
 - `web-app/` is the app (plain ES modules, no build step). `site/` is the home page, pricing,
   privacy and terms. `bash tools/build-site.sh _site` assembles the GitHub Pages site (app at `/app/`).

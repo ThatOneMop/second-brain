@@ -24,7 +24,7 @@ var files embed.FS
 
 var version = "dev"
 
-// brand is set at build time from web-app/js/config.js (company) — see tools/build-desktop.sh
+// brand is set at build time from web-app/js/config.js (productName) — see tools/build-desktop.sh
 var brand = "Second Brain"
 
 const defaultPort = 8765 // same address as the older launcher, so your notes stay in the same browser storage

@@ -72,7 +72,7 @@ function applyPro() {
   $$('.radio.ai').forEach(r => { r.classList.toggle('locked', !on); r.querySelector('input').disabled = !on; });
   $('#backupEnc').disabled = false;
 }
-function upsell(feature) { return `<div class="upsell"><p><span class="lock">PRO</span> <b>${esc(PRO_FEATURES[feature] || 'This')}</b> is part of ${esc(CONFIG.company)} Pro (${esc(CONFIG.proPrice)}, ${esc(CONFIG.proPriceNote)}).</p><button class="ghost" data-go="set">See Pro</button></div>`; }
+function upsell(feature) { return `<div class="upsell"><p><span class="lock">PRO</span> <b>${esc(PRO_FEATURES[feature] || 'This')}</b> is part of ${esc(CONFIG.productName)} Pro (${esc(CONFIG.proPrice)}, ${esc(CONFIG.proPriceNote)}).</p><button class="ghost" data-go="set">See Pro</button></div>`; }
 document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { show(g.dataset.go); if (g.dataset.go === 'set') $('#procard').scrollIntoView({ block: 'start' }); } });
 async function activateKey(key, quiet = false) {
   const r = await verifyKey(key);
@@ -618,7 +618,7 @@ $('#reloadBtn').onclick = () => location.reload();
   if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) fetch('./', { method: 'HEAD', cache: 'no-store' }).then(r => r.headers.get('X-Second-Brain-Desktop') || '').then(v => {
     if (!v) return; const t = 'second-brain ' + v;
     $('#deskCard').hidden = false; $('#imapBox').hidden = false; $('#deskVer').textContent = 'v' + t.split(' ')[1];
-    $('#deskQuit').onclick = async () => { if (!confirm(`Quit ${CONFIG.company}? Your notes are saved.`)) return; await fetch('/__sb_quit', { method: 'POST', headers: { 'X-Second-Brain': 'quit' } }).catch(() => {}); document.body.innerHTML = '<p style="padding:2rem;font:1.1rem system-ui">Second Brain has quit. You can close this window. 👋</p>'; };
+    $('#deskQuit').onclick = async () => { if (!confirm(`Quit ${CONFIG.productName}? Your notes are saved.`)) return; await fetch('/__sb_quit', { method: 'POST', headers: { 'X-Second-Brain': 'quit' } }).catch(() => {}); document.body.innerHTML = '<p style="padding:2rem;font:1.1rem system-ui">Second Brain has quit. You can close this window. 👋</p>'; };
   }).catch(() => {});
   const lk = location.hash.match(/licence=([^&]+)/);
   if (lk) { history.replaceState(null, '', location.pathname); const r = await activateKey(decodeURIComponent(lk[1]), true); if (!r.ok) toast('That Pro link did not work: ' + r.reason, 6000); }
@@ -627,7 +627,8 @@ $('#reloadBtn').onclick = () => location.reload();
   const tab = P.get('tab') || location.hash.slice(1);
   if (['today', 'mail', 'board', 'lib', 'imp', 'set'].includes(tab)) show(tab);
   if (P.get('q')) ask(P.get('q'));
-  for (const el of document.querySelectorAll('[data-brand]')) el.textContent = CONFIG.company;   // brand comes from config.js only
-if (CONFIG.company !== 'Second Brain') document.title = document.title.replace('Second Brain', CONFIG.company);
+  for (const el of document.querySelectorAll('[data-brand]')) el.textContent = CONFIG.productName;   // product name: config.js only
+for (const el of document.querySelectorAll('[data-company]')) el.textContent = CONFIG.companyName || CONFIG.productName;
+if (CONFIG.productName !== 'Second Brain') document.title = document.title.replace('Second Brain', CONFIG.productName);
 window.__sb = { store, ready: true, ask, show, setMode, get clone() { return cloneUI; }, get mail() { return mailState; }, mailUI, get index() { return index; }, get sem() { return sem; }, get items() { return items; }, saveSeen };
 })();

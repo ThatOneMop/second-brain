@@ -1,9 +1,10 @@
 // Site settings. A parent/guardian fills in the payment parts — see PARENT-SETUP.md.
 export const CONFIG = {
+  // PRODUCT_NAME — the product's name everywhere: app, site, installed-app name and desktop builds all read this line.
+  // (Planned rename: keep the public value until the owner confirms the new name.)
   productName: 'Second Brain',
-  // BRAND — the ONE place for the company/brand name (app, site, desktop builds and manifest read it).
-  // Placeholder until the new name is decided; change this line only.
-  company: 'Second Brain',
+  // COMPANY_NAME — who makes it, shown in the © footer. '' = not chosen yet (the footer shows the product name).
+  companyName: '',
   appUrl: 'https://thatonemop.github.io/second-brain/app/',
   repoUrl: 'https://github.com/ThatOneMop/second-brain',
   // Pro price shown on the pricing page (one-off payment).
@@ -23,3 +24,7 @@ export const CONFIG = {
   revokedKeyIds: [],
   contactUrl: 'https://github.com/ThatOneMop/second-brain/issues',
 };
+
+// the two brand constants, for code that prefers names over CONFIG fields
+export const PRODUCT_NAME = CONFIG.productName;
+export const COMPANY_NAME = CONFIG.companyName || CONFIG.productName;
