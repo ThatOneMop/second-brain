@@ -1,5 +1,6 @@
 // The 📬 Mail tab: sorted threads, why each is where it is, summaries, to-dos and reply drafts you copy yourself.
 // Second Brain never sends email.
+import { PRODUCT_NAME } from './config.js';
 import { classifyThread, aiSort, CATEGORIES, SORTABLE, senderKey } from './mail-sort.js';
 import { summarise, mailTasks, draftReply, mailto, aiSummary, aiDraft } from './mail-tools.js';
 import { gmailAuthUrl, parseOAuthReturn, gmailFetch, imapFetch } from './mail-connect.js';
@@ -90,7 +91,7 @@ export function initMail(app) {
         <button class="ghost small-btn" data-aisum>✨ AI summary${app.canUse('aimail') ? '' : ' <span class="lock">PRO</span>'}</button></div>
       ${inf.tasks?.length ? `<div class="mtasks"><b>✅ Added to your to-dos</b><ul class="list">${inf.tasks.map(t => `<li>${esc(t)}</li>`).join('')}</ul><button class="ghost small-btn" data-go="today">See my to-dos</button></div>` : ''}
       ${(r.category === 'Newsletters' || r.category === 'Promotions') && m.listUnsubscribe ? '<p class="muted small">📭 This is a mailing list. To stop it, use the "unsubscribe" link at the bottom of the email in your email app.</p>' : ''}
-      ${people ? `<div class="draft"><b>✍️ Draft a reply</b> <span class="muted small">Second Brain never sends email — copy it, or open it in your email app and press send yourself.</span>
+      ${people ? `<div class="draft"><b>✍️ Draft a reply</b> <span class="muted small">${PRODUCT_NAME} never sends email — copy it, or open it in your email app and press send yourself.</span>
         <div class="row-btns tight" role="group" aria-label="Reply type"><button class="ghost small-btn" data-draft="yes">👍 Yes</button><button class="ghost small-btn" data-draft="no">🙅 No thanks</button><button class="ghost small-btn" data-draft="question">❓ Ask a question</button><button class="ghost small-btn" data-draft="thanks">🙏 Thanks</button>${app.clone?.profile && app.store.settings.cloneConsent ? '<button class="ghost small-btn" data-myvoice>🪞 In my voice</button>' : ''}<button class="ghost small-btn" data-aidraft>✨ AI draft${app.canUse('aimail') ? '' : ' <span class="lock">PRO</span>'}</button></div>
         <textarea id="draftText" rows="7" aria-label="Reply draft">${esc(view.draft)}</textarea><div id="draftScore" class="small muted" role="status"></div>
         <div class="row-btns tight"><button class="small-btn" data-copy>📋 Copy</button><a class="btn ghost small-btn" id="mailtoLink" href="${esc(mailto(d, view.draft))}">✉️ Open in my email app</a></div></div>` : ''}

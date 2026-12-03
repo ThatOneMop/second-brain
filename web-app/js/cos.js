@@ -1,4 +1,5 @@
 // Chief-of-staff views: to-dos with due dates, area status board, "what changed", weekly digest, calendar export.
+import { PRODUCT_NAME } from './config.js';
 import { hash } from './db.js';
 import { classify, scores } from './areas.js';
 import { findDue, bucket, friendly, isoDay, parseDay, addDays, daysBetween } from './dates.js';
@@ -94,7 +95,7 @@ export function digest({ docs, brief, items, boardRows, review, name = '', today
   md += `\n## 📋 Areas\n${boardRows.map(b => `- **${b.area}** — ${{ attention: '🟠 needs attention', active: '🟢 active', quiet: '⚪ quiet' }[b.status]} · ${b.open} open${b.overdue ? `, ${b.overdue} overdue` : ''} · last note ${b.lastWhen}`).join('\n')}\n`;
   if (review.quiet.length) md += `\n## 💤 Projects gone quiet (30+ days)\n${review.quiet.map(d => `- ${d.title}`).join('\n')}\n`;
   if (g.done.length) md += `\n## 🎉 Done recently\n${g.done.slice(0, 8).map(t => `- ~~${t.text}~~`).join('\n')}\n`;
-  return md + '\n_Made by Second Brain on this device._\n';
+  return md + `\n_Made by ${PRODUCT_NAME} on this device._\n`;
 }
 
 // Calendar file (Pro): one all-day event per dated to-do, with a 9am reminder
@@ -105,7 +106,7 @@ export function toICS(items, now = new Date()) {
   const ev = items.filter(t => t.due && !t.done).map(t => {
     const d = t.due.replace(/-/g, ''), d2 = isoDay(addDays(parseDay(t.due), 1)).replace(/-/g, '');
     return ['BEGIN:VEVENT', `UID:${t.tid}@second-brain`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${d2}`, `SUMMARY:${esc(t.text)}`,
-      `DESCRIPTION:${esc(`From your note "${t.title}" (Second Brain)`)}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(t.text)}`, 'TRIGGER;RELATED=START:PT9H', 'END:VALARM', 'END:VEVENT'].map(fold).join('\r\n');
+      `DESCRIPTION:${esc(`From your note "${t.title}" (${PRODUCT_NAME})`)}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(t.text)}`, 'TRIGGER;RELATED=START:PT9H', 'END:VALARM', 'END:VEVENT'].map(fold).join('\r\n');
   });
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Second Brain//To-dos//EN', 'CALSCALE:GREGORIAN', ...ev, 'END:VCALENDAR', ''].join('\r\n');
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//${PRODUCT_NAME}//To-dos//EN`, 'CALSCALE:GREGORIAN', ...ev, 'END:VCALENDAR', ''].join('\r\n');
 }

@@ -266,14 +266,14 @@ async function notifyDue(manual = false) {
   const d = dueSummary();
   if (!d.overdue && !d.today) { if (manual) toast('Nothing due today 🎉'); return; }
   const body = `${d.today ? `${d.today} due today` : ''}${d.today && d.overdue ? ' · ' : ''}${d.overdue ? `${d.overdue} overdue` : ''}${d.first ? ` — ${d.first.text.slice(0, 80)}` : ''}`;
-  try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg?.showNotification) await reg.showNotification('Second Brain to-dos', { body, icon: 'icons/icon-192.png', tag: 'sb-due' }); else new Notification('Second Brain to-dos', { body, icon: 'icons/icon-192.png' }); localStorage.setItem('sb-reminded', isoDay(new Date())); }
+  try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg?.showNotification) await reg.showNotification(`${CONFIG.productName} to-dos`, { body, icon: 'icons/icon-192.png', tag: 'sb-due' }); else new Notification('Second Brain to-dos', { body, icon: 'icons/icon-192.png' }); localStorage.setItem('sb-reminded', isoDay(new Date())); }
   catch { toast(body, 5000); }
 }
 $('#remindBtn').onclick = async () => {
   if (!('Notification' in window)) { toast('This browser can\'t show notifications — try the calendar export instead', 4500); return; }
   const p = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
   if (p !== 'granted') { toast('Notifications are blocked for this site — you can allow them in the browser settings', 4500); return; }
-  await store.saveSettings({ remindOn: true }); notifyDue(true); toast('🔔 I\'ll remind you about due to-dos when you open Second Brain', 4000);
+  await store.saveSettings({ remindOn: true }); notifyDue(true); toast('🔔 I\'ll remind you about due to-dos when you open ' + CONFIG.productName, 4000);
 };
 
 // ---------- What changed since last time ----------
@@ -618,7 +618,7 @@ $('#reloadBtn').onclick = () => location.reload();
   if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) fetch('./', { method: 'HEAD', cache: 'no-store' }).then(r => r.headers.get('X-Second-Brain-Desktop') || '').then(v => {
     if (!v) return; const t = 'second-brain ' + v;
     $('#deskCard').hidden = false; $('#imapBox').hidden = false; $('#deskVer').textContent = 'v' + t.split(' ')[1];
-    $('#deskQuit').onclick = async () => { if (!confirm(`Quit ${CONFIG.productName}? Your notes are saved.`)) return; await fetch('/__sb_quit', { method: 'POST', headers: { 'X-Second-Brain': 'quit' } }).catch(() => {}); document.body.innerHTML = '<p style="padding:2rem;font:1.1rem system-ui">Second Brain has quit. You can close this window. 👋</p>'; };
+    $('#deskQuit').onclick = async () => { if (!confirm(`Quit ${CONFIG.productName}? Your notes are saved.`)) return; await fetch('/__sb_quit', { method: 'POST', headers: { 'X-Second-Brain': 'quit' } }).catch(() => {}); document.body.innerHTML = `<p style="padding:2rem;font:1.1rem system-ui">${esc(CONFIG.productName)} has quit. You can close this window. 👋</p>`; };
   }).catch(() => {});
   const lk = location.hash.match(/licence=([^&]+)/);
   if (lk) { history.replaceState(null, '', location.pathname); const r = await activateKey(decodeURIComponent(lk[1]), true); if (!r.ok) toast('That Pro link did not work: ' + r.reason, 6000); }

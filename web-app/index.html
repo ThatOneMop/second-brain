@@ -90,7 +90,7 @@
   <input type="file" id="mailFiles" multiple accept=".mbox,.eml,.zip,.mbx,message/rfc822,application/mbox,application/zip" class="sr" aria-label="Choose email files" tabindex="-1">
   <div id="mailEmpty" class="card hero hidden">
     <h3>Sort your email — privately, on this device</h3>
-    <p>Second Brain sorts your email into <b>⚡ Needs you</b>, School, Sport / Swim, Moto, Receipts, Newsletters, Promotions and Spam-ish, writes a one-line summary of each thread, puts what people ask you to do on your to-do list, and drafts replies for you to copy. <b>It never sends email.</b></p>
+    <p><span data-brand>Second Brain</span> sorts your email into <b>⚡ Needs you</b>, School, Sport / Swim, Moto, Receipts, Newsletters, Promotions and Spam-ish, writes a one-line summary of each thread, puts what people ask you to do on your to-do list, and drafts replies for you to copy. <b>It never sends email.</b></p>
     <p class="muted small">Bring email in as a file: <b>Gmail</b> → Google Takeout (Mail) gives a <code>.zip</code>/<code>.mbox</code>; <b>Apple Mail / Thunderbird</b> → export a mailbox (<code>.mbox</code>); <b>Outlook</b> → drag emails out as <code>.eml</code>. Pro can connect Gmail directly with your own Google client ID.</p>
     <div class="row-btns"><button id="mailImport2">📥 Choose email files</button><button id="mailExample" class="ghost">Try an example mailbox</button></div>
   </div>
@@ -187,7 +187,7 @@
     <label class="field"><span>My email addresses (so I know which emails you sent)</span><input id="mailMe" placeholder="you@example.com, school@example.com" autocomplete="off" spellcheck="false"></label>
     <div id="mailRules"></div>
     <details class="sub"><summary><b>Connect Gmail directly</b> <span class="lock pro-lock">PRO</span></summary>
-      <p class="muted small">Gmail connect uses <b>your own</b> free Google OAuth client ID, so no Second Brain server ever sees your email. It asks for read-only access; the sign-in token stays in this tab's memory and is thrown away after the download. Setting up a client ID needs a Google Cloud account — if you're under 18, ask a parent to help (steps in the <a href="https://github.com/ThatOneMop/second-brain/blob/main/docs/GMAIL-SETUP.md" target="_blank" rel="noopener">Gmail setup guide</a>). No setup? Google Takeout files work for free.</p>
+      <p class="muted small">Gmail connect uses <b>your own</b> free Google OAuth client ID, so no <span data-brand>Second Brain</span> server ever sees your email. It asks for read-only access; the sign-in token stays in this tab's memory and is thrown away after the download. Setting up a client ID needs a Google Cloud account — if you're under 18, ask a parent to help (steps in the <a href="https://github.com/ThatOneMop/second-brain/blob/main/docs/GMAIL-SETUP.md" target="_blank" rel="noopener">Gmail setup guide</a>). No setup? Google Takeout files work for free.</p>
       <label class="field"><span>Your Google OAuth client ID</span><input id="gmailClient" placeholder="1234-abc.apps.googleusercontent.com" autocomplete="off" spellcheck="false"></label>
       <p class="muted small">Authorised redirect URI to add in Google Cloud: <code id="gmailRedirect"></code></p>
     </details>
@@ -201,7 +201,7 @@
     <div class="row-btns"><button id="saveMail" class="ghost">Save email settings</button></div>
   </div>
   <div class="card" id="deskCard" hidden><h3>🖥️ Desktop app <span id="deskVer" class="pill"></span></h3>
-    <p class="muted small">Second Brain is running as an app on this computer. Your notes are saved in this window's storage on this computer only.</p>
+    <p class="muted small"><span data-brand>Second Brain</span> is running as an app on this computer. Your notes are saved in this window's storage on this computer only.</p>
     <div class="row-btns"><button id="deskQuit" class="ghost">Quit the desktop app</button></div>
   </div>
   <div class="card"><h3>🎨 Appearance</h3>

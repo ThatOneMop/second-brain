@@ -3,6 +3,7 @@
 // - IMAP: only the Second Brain desktop app can do it (browsers can't speak IMAP). Your password is sent to the app on your own
 //   computer for that one download and is never saved.
 // Both just produce .eml files for the normal importer, so nothing new can go wrong in parsing.
+import { PRODUCT_NAME } from './config.js';
 export const GMAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.readonly';
 const API = 'https://gmail.googleapis.com/gmail/v1/users/me/messages';
 const LABELS = { INBOX: 'Inbox', SENT: 'Sent', SPAM: 'Spam', TRASH: 'Trash', IMPORTANT: 'Important', STARRED: 'Starred', DRAFT: 'Drafts', CHAT: 'Chat',
@@ -77,8 +78,8 @@ export async function imapFetch(acct, { months = 12, max = 5000, mailbox = 'INBO
   try {
     r = await fetchFn('./__sb_imap', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Second-Brain': 'imap' },
       body: JSON.stringify({ host: acct.host, port: Number(acct.port) || 993, user: acct.user, password: acct.password, months, max, mailbox }) });
-  } catch { throw new Error('IMAP needs the Second Brain desktop app running on this computer.'); }
+  } catch { throw new Error(`IMAP needs the ${PRODUCT_NAME} desktop app running on this computer.`); }
   let j = {}; try { j = await r.json(); } catch {}
-  if (!r.ok) throw new Error(j.error || (r.status === 404 ? 'IMAP needs the Second Brain desktop app (v0.5 or newer).' : 'IMAP error ' + r.status));
+  if (!r.ok) throw new Error(j.error || (r.status === 404 ? `IMAP needs the ${PRODUCT_NAME} desktop app (v0.5 or newer).` : 'IMAP error ' + r.status));
   return (j.messages || []).map((m, i) => ({ name: `imap-${i + 1}.eml`, bytes: fromB64(m) }));
 }
