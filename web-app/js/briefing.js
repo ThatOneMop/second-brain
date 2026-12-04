@@ -74,13 +74,15 @@ export function build(docs, { today = new Date(), horizonDays = 180, areas = BAS
         if (!seen.has(t.toLowerCase())) { seen.add(t.toLowerCase()); decisions.push({ ...item(t), created: d.created }); }
       }
       if (SKIP_DATE.test(line)) continue;
-      for (const [rx, kind] of base ? [...DATE_RES, [DM_RX, 'dm']] : DATE_RES) {
+      // one entry per sentence, so a line holding two dates doesn't list the whole line twice
+      const parts = line.split(/(?<=[.!?])\s+(?=[A-Z0-9])/);
+      for (const part of parts.length > 1 ? parts : [line]) for (const [rx, kind] of base ? [...DATE_RES, [DM_RX, 'dm']] : DATE_RES) {
         rx.lastIndex = 0; let mm;
-        while ((mm = rx.exec(line))) {
+        while ((mm = rx.exec(part))) {
           const day = kind === 'dm' ? dmNear(mm, base) : toDate(mm, kind);
           if (day && day >= t0 && day <= t1) {
-            const key = day + clean(line).slice(0, 80).toLowerCase();
-            if (!seen.has(key)) { seen.add(key); upcoming.push({ date: day, ...item(line.slice(0, 260)) }); }
+            const key = day + clean(part).slice(0, 80).toLowerCase();
+            if (!seen.has(key)) { seen.add(key); upcoming.push({ date: day, ...item(part.slice(0, 260)) }); }
           }
         }
       }

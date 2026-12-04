@@ -1,5 +1,5 @@
 // Offline support: serve the app from cache, refresh it in the background; never touches other sites (AI calls).
-const VERSION = 'sb-v0.7.0';
+const VERSION = 'sb-v0.7.1';
 const MODEL = 'sb-model-potion-base-8M-v1';   // the smart-search model (7.6 MB) is kept across app updates
 const SHELL = ['./', 'index.html', 'app.css', 'themes.css', 'ds.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'js/app.js', 'js/theme.js', 'js/config.js', 'js/licence.js', 'js/vault.js', 'js/db.js', 'js/search.js', 'js/text.js', 'js/brain.js', 'js/briefing.js',
