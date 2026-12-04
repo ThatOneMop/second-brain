@@ -43,3 +43,13 @@ test('done wins over snoozed', () => {
   const it = todos(brief, docs, { [tid]: { snooze: '2026-12-09', done: true } }, today);
   assert.equal(it[0].bucket, 'done');
 });
+
+import { parseAuDate, formatAuDate } from '../web-app/js/snooze.js';
+test('parseAuDate reads day/month/year and rejects impossible dates', () => {
+  assert.equal(parseAuDate('5/12/2026'), '2026-12-05');
+  assert.equal(parseAuDate('05-12-26'), '2026-12-05');
+  assert.equal(parseAuDate('31/02/2026'), '');
+  assert.equal(parseAuDate('12/13/2026'), '');
+  assert.equal(parseAuDate('hello'), '');
+  assert.equal(formatAuDate('2026-12-05'), '05/12/2026');
+});

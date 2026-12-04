@@ -47,6 +47,14 @@ See RESEARCH.md and PLAN.md.
 - Billing: separate **yearly** licence (signed SB1 key with an expiry date, checked offline), 14-day free preview per
   device, renewal reminder 30 days before the end. Checkout "Coming soon".
 
+### v0.9 status (4 Dec 2026) — chat-first overhaul
+- Done: Assistant is a centred chat home with a greeting, quick-action chips and a big rounded composer (attach/import, area picker, round send button).
+- Done: sidebar with New chat, search of past conversations grouped Today / Yesterday / Previous 7 days / Older (stored locally); collapsible on desktop, a drawer on phones.
+- Done: markdown answers with a streaming-style reveal; copy, edit and regenerate on messages.
+- Done: in-chat to-do card (tick off, snooze) and mail sorter card; sending still goes through the review screen.
+- Done: v0.8 nits — bigger labelled snooze control, Start here not repeated in the to-do list, day/month/year date entry.
+- Design: docs/superpowers/specs/2026-12-04-v0.9-design.md.
+
 ### v0.8 status (4 Dec 2026) — search, jump and snooze
 - Done: command palette (Ctrl/Cmd+K, header Search button): actions, go-to tabs, themes, to-dos, notes and emails in one search, keyboard navigation.
 - Done: snooze a to-do until tomorrow, next Monday or a chosen date (original due date kept; returns by itself; Undo). Snoozed group in the to-do list.

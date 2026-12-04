@@ -21,8 +21,15 @@
 </head>
 <body data-tab="ask">
 <a class="skip" href="#main">Skip to content</a>
-<header class="top">
+<div class="drawer-scrim" id="drawerScrim"></div>
+  <button id="drawerBtn" class="iconbtn drawerbtn" aria-label="Open menu" aria-controls="side" aria-expanded="false"><i data-i="menu"></i></button>
+<header class="top" id="side">
+  <button id="sideCollapse" class="iconbtn sidetoggle" aria-label="Collapse sidebar" title="Collapse sidebar" aria-expanded="true"><i data-i="menu"></i></button>
   <div class="brand"><img src="icons/icon.svg" alt="" width="34" height="34"><div><b data-brand>Second Brain</b><span id="proBadge" class="probadge hidden">PRO</span><small>Chief of Staff</small></div></div>
+  <div class="chatnav" id="chatNav">
+    <button id="newChat" class="ghost newchat"><i data-i="square-pen"></i><span>New chat</span></button>
+    <label class="chatsearch"><i data-i="search" aria-hidden="true"></i><input id="chatSearch" type="search" placeholder="Search chats" aria-label="Search past chats" autocomplete="off"></label>
+  </div>
   <nav id="tabs" aria-label="Sections">
     <button data-tab="ask" class="on"><i data-i="message-square"></i><em>Assistant</em></button>
     <button data-tab="today"><i data-i="sun"></i><em>Today</em></button>
@@ -32,6 +39,7 @@
     <button data-tab="imp"><i data-i="download"></i><em>Import</em></button>
     <button data-tab="set"><i data-i="settings"></i><em>Settings</em></button>
   </nav>
+  <div id="chatList" class="chatlist" aria-label="Past chats"></div>
   <div class="topactions">
     <button id="capBtn" class="ghost small-btn capbtn" title="Quick capture (N)"><i data-i="plus"></i><span>Quick capture</span><kbd>N</kbd></button>
     <button id="installBtn" class="ghost small-btn hidden"><i data-i="download"></i><span>Install</span></button>
@@ -69,12 +77,26 @@
     </div>
   </div>
   <div id="chat" role="log" aria-live="polite" aria-label="Conversation"></div>
-  <div id="suggest" class="chips"></div>
+  <div class="composer-wrap" id="composerWrap">
+  <div id="chatEmpty" class="chat-empty hidden">
+    <img class="ce-mark" src="icons/icon.svg" alt="" width="52" height="52">
+    <h2 id="ceHello">Hello</h2>
+    <p class="muted" id="ceSub">Your notes, to-dos and mail — ask anything.</p>
+  </div>
+  <div id="suggest" class="chips qchips"></div>
   <form id="askform" autocomplete="off">
-    <select id="askarea" aria-label="Search one area"><option value="">All</option></select>
-    <input id="q" placeholder="Ask, or tell me: plan my day · remind me to… · note: …" enterkeyhint="send" aria-label="Question" autocomplete="off">
-    <button aria-label="Ask" class="sendbtn"><i data-i="send-horizontal"></i></button>
+    <div class="composer">
+      <textarea id="q" rows="1" placeholder="Ask anything…" enterkeyhint="send" aria-label="Message" autocomplete="off"></textarea>
+      <div class="composer-bar">
+        <button type="button" class="iconbtn cbtn" id="attachBtn" aria-label="Add files (import)" title="Add files (import)"><i data-i="paperclip"></i></button>
+        <select id="askarea" aria-label="Search one area"><option value="">All areas</option></select>
+        <span class="spacer"></span>
+        <button aria-label="Send message" class="sendbtn"><i data-i="arrow-up"></i></button>
+      </div>
+    </div>
+    <p class="composer-note muted">Answers come from your own notes, to-dos and mail, on this device. Nothing is sent anywhere.</p>
   </form>
+  </div>
 </section>
 
 <section id="today" class="tab" aria-labelledby="hello">
@@ -268,7 +290,7 @@
   </div>
   <div class="card danger"><h3><i data-i="trash-2"></i> Start fresh</h3><button id="wipe" class="warn">Delete everything on this device</button></div>
   <footer class="links" id="links"></footer>
-  <p class="muted small center"><span data-brand>Second Brain</span> v0.8 · runs fully in your browser · no account</p>
+  <p class="muted small center"><span data-brand>Second Brain</span> v0.9 · runs fully in your browser · no account</p>
 </section>
 </main>
 
@@ -311,7 +333,8 @@
     <button type="button" class="ghost snz-opt" data-snzk="tomorrow"></button>
     <button type="button" class="ghost snz-opt" data-snzk="week"></button>
   </div>
-  <form id="snzForm" class="snz-pick"><label class="field"><span>Or pick a date</span><input type="date" id="snzDate"></label><button class="small-btn">Snooze</button></form>
+  <form id="snzForm" class="snz-pick"><label class="field"><span>Or type a date (day/month/year)</span><input type="text" id="snzDate" inputmode="numeric" placeholder="dd/mm/yyyy" autocomplete="off" maxlength="10" aria-describedby="snzDateErr"></label><button class="small-btn">Snooze</button></form>
+  <p class="small problem" id="snzDateErr" role="alert"></p>
   <button type="button" class="quiet small-btn hidden" id="snzUndo">Un-snooze (bring it back now)</button>
 </dialog>
 <dialog id="capture" aria-labelledby="capH">

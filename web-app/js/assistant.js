@@ -12,7 +12,7 @@ const R = {
   note: /^(?:note:|quick note:?|remember that|remember:|save (?:a )?note:?|jot down:?)\s*(.+)$/i,
   plan: /\b(plan my day|daily plan|day plan|plan for today|what should i (?:do|focus on) today|what'?s my day|today'?s plan|morning briefing|brief me|my briefing|plan today)\b/i,
   week: /\b(summar(?:y|ise|ize)|recap|review|round-?up)\b.*\b(this|last|past|previous) week\b|\bweek(?:ly)? (?:summary|recap|review)\b|what happened (this|last) week/i,
-  mail: /\b(e-?mails?|inbox|mail)\b.*\b(need|reply|answer|important|action|summar|new|today|waiting)|\bsummar\w* (?:my )?(?:e-?mails?|inbox|mail)\b|who (?:do i need to|should i) (?:reply|email|get back)/i,
+  mail: /\b(e-?mails?|inbox|mail)\b.*\b(need|reply|answer|important|action|summar|new|today|waiting)|\bsummar\w* (?:my )?(?:e-?mails?|inbox|mail)\b|who (?:do i need to|should i) (?:reply|email|get back)|\bsort (?:my )?(?:e-?mails?|inbox|mail)\b/i,
   find: /^(?:find|search(?: for)?|look (?:for|up)|show me|where did i (?:put|write|save|mention))\s+(.+?)\??$/i,
   help: /^(?:help|what can you do\??|commands|\?)$/i,
 };

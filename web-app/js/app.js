@@ -18,8 +18,12 @@ import { computeMail, initMail, shiftDoc, QUIET } from './mail-ui.js';
 import { icon, hydrateIcons } from './icons.js';
 import { initCompose } from './compose-ui.js';
 import { THEMES, currentTheme, setTheme } from './themes.js';
-import { snoozeDate } from './snooze.js';
+import { snoozeDate, parseAuDate, formatAuDate } from './snooze.js';
 import { rankCommands, highlight } from './palette.js';
+import { renderMarkdown } from './markdown.js';
+import { newId, titleFrom, groupChats, createChatStore } from './chats.js';
+import { cardFor } from './chatcards.js';
+import { CATEGORIES } from './mail-sort.js';
 hydrateIcons(document);
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -45,7 +49,7 @@ function rebuild() {
   $('#modeSeg').classList.toggle('hidden', !has);
   const areas = [...new Set(noteDocs().map(d => d.area))].sort();
   const mb = $('#mailBadge'); mb.textContent = mailState.counts.Action || ''; mb.classList.toggle('hidden', !mailState.counts.Action); mb.setAttribute('aria-label', `${mailState.counts.Action} need you`);
-  $('#askarea').innerHTML = '<option value="">All</option>' + areas.map(a => `<option>${esc(a)}</option>`).join('');
+  $('#askarea').innerHTML = '<option value="">All areas</option>' + areas.map(a => `<option>${esc(a)}</option>`).join('');
   $('#mArea').innerHTML = [...new Set([...Object.keys(store.areas()), 'Other', ...areas])].map(a => `<option>${esc(a)}</option>`).join('');
   renderSuggest();
   applyPro();
@@ -107,7 +111,8 @@ function addMsg(who, html) {
 }
 async function ask(q) {
   if (!store.docs.length) { toast('Import some data first (or try the example data)'); return; }
-  addMsg('me', esc(q));
+  show('ask'); document.body.classList.remove('chat-empty-on'); $('#chatEmpty').classList.add('hidden'); $('#chat').style.display = '';
+  const pend = document.createElement('div'); pend.className = 'msg me pending'; pend.innerHTML = `<div class="bubble">${esc(q)}</div>`; $('#chat').appendChild(pend);
   const wait = addMsg('bot', '<span class="dots"><span></span><span></span><span></span></span>');
   let r;
   const settings = canUse(store.settings, 'ai') ? store.settings : { ...store.settings, backend: 'offline' };
@@ -118,15 +123,20 @@ async function ask(q) {
     if (r.kind === 'action') { rebuild(); if ($('#today').classList.contains('on')) renderToday(); }
   } else try { r = await answer(q, { index, docs: store.docs, brief: askBrief(), settings, history: chatHist, filter: { area: $('#askarea').value || undefined }, areas: store.areas() }); }
   catch (e) { r = { answer: 'Something went wrong: ' + e.message, citations: [], backend: 'error' }; }
-  let h = fmt(r.answer, r.citations || []);
-  if (r.citations?.length) h += '<div class="sources"><b>Sources</b>' + r.citations.map(c => `<button class="src" data-id="${esc(c.id)}">[${c.n}] ${esc(c.title)} <span class="tag">${esc(c.source)}</span><span class="tag">${esc(c.area)}</span></button>`).join('') + '</div>';
-  if (r.note) h += `<div class="note">${icon('info')} ${esc(r.note)}</div>`;
-  if (r.copy) h += `<div class="row-btns tight">${r.compose ? `<button class="small-btn" data-compose="${esc(JSON.stringify({ ...r.compose, body: r.copy }))}">${icon('send')} Review &amp; send</button>` : ''}<button class="ghost small-btn" data-copytext="${esc(r.copy)}">${icon('copy')} Copy</button></div>`;
-  if (r.undo) h += `<div class="row-btns tight"><button class="ghost small-btn" data-undo="${esc(JSON.stringify(r.undo))}">${icon('undo-2')} Undo</button></div>`;
-  h += `<div class="meta">${r.backend === 'offline' ? icon('lock') + ' offline brain' + (index.semantic ? ' · smart search' : '') : r.backend === 'openrouter' ? icon('sparkles') + ' OpenRouter · ' + esc(store.settings.openrouterModel) : r.backend === 'ollama' ? icon('hard-drive') + ' Ollama · ' + esc(store.settings.ollamaModel) : r.backend === 'assistant' ? icon('bot') + ' assistant · on this device' : r.backend === 'clone' ? icon('scan-face') + ' your clone · only from your own words · on this device' : ''}</div>`;
-  wait.querySelector('.bubble').innerHTML = h;
-  wait.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  const chat = ensureChat(q);
+  chat.messages.push({ role: 'user', text: q, ts: Date.now() });
+  let card = cardFor(q, r);
+  if (card === 'todos' && r.backend === 'offline' && /^Here's what your notes say:/.test(r.answer)) {
+    const g = grouped(items), n = g.overdue.length + g.today.length;
+    r = { ...r, answer: n ? `Here's what's on your plate: **${g.overdue.length} overdue** and **${g.today.length} due today**. Tick one off or snooze it below.` : "Nothing is overdue or due today. 🎉 Here's the rest of your week below.", citations: [] };
+  }
+  chat.messages.push({ role: 'bot', text: r.answer, cites: r.citations || [], note: r.note || '', copy: r.copy || '', compose: r.compose || null, undo: r.undo || null, backend: r.backend || '', card, ts: Date.now() });
+  chat.updated = Date.now(); if (!chat.titled) { chat.title = titleFrom(q); chat.titled = true; }
+  chats.put(chat).then(renderChatList);
+  pend.remove(); wait.remove();
+  renderChat(true);
   chatHist.push({ role: 'user', content: q }, { role: 'assistant', content: r.answer });
+  return;
 }
 // ---------- Assistant actions (only ever change things inside this app) ----------
 function assistantCtx() {
@@ -135,7 +145,7 @@ function assistantCtx() {
     answer: async q => { const settings = canUse(store.settings, 'ai') ? store.settings : { ...store.settings, backend: 'offline' }; return answer(q, { index, docs: store.docs, brief: askBrief(), settings, history: chatHist, areas: store.areas() }); } };
 }
 async function addTodo(text) {
-  const r = await store.addDocs([{ title: `My to-do · ${new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`, source: 'My to-dos', text: `- [ ] ${text}`, created: isoDay(new Date()) }], { limit: noteRoom(store.settings, noteCount()) });
+  const r = await store.addDocs([{ title: `My to-do · ${new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}`, source: 'My to-dos', text: `- [ ] ${text}`, created: isoDay(new Date()) }], { limit: noteRoom(store.settings, noteCount()) });
   if (r.overLimit) throw new Error(`the free version holds ${FREE_NOTE_LIMIT.toLocaleString()} notes`);
   rebuild(); return r.docs[0]?.id || null;
 }
@@ -203,11 +213,16 @@ $('#capForm').onsubmit = async e => {
 };
 document.addEventListener('keydown', e => { if ((e.key === 'n' || e.key === 'N') && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '') && !document.activeElement?.isContentEditable && $('#modal').classList.contains('hidden') && !$('#capture').open) { e.preventDefault(); openCapture(); } });
 
+const CHIP_ICON = { 'Plan my day': 'calendar-check', "What's due today?": 'list-checks', 'Sort my mail': 'inbox', 'Draft a reply': 'reply', 'Ask My Clone': 'scan-face', 'What is coming up?': 'calendar-days' };
 function renderSuggest() {
-  const areas = Object.entries(noteDocs().reduce((a, d) => (a[d.area] = (a[d.area] || 0) + 1, a), {})).sort((a, b) => b[1] - a[1]).map(([a]) => a).filter(a => a !== 'Other');
-  const ex = ['Plan my day', ...(mailState.total ? ['Which emails need a reply?'] : []), 'Summarise this week', 'What did I decide recently?', ...(areas[0] ? [`Summary of ${areas[0]}`] : []), ...(areas[1] ? [`What's the status of my ${areas[1].toLowerCase()} stuff?`] : []), 'What is coming up?'];
-  $('#suggest').innerHTML = ex.map(q => `<button class="chip">${esc(q)}</button>`).join('');
-  $$('#suggest .chip').forEach(c => c.onclick = () => ask(c.textContent));
+  const ex = ['Plan my day', "What's due today?", ...(mailState.total ? ['Sort my mail', 'Draft a reply'] : []), 'Ask My Clone', 'What is coming up?'];
+  $('#suggest').innerHTML = ex.map(q => `<button type="button" class="chip qchip">${icon(CHIP_ICON[q] || 'sparkles', 'xs')} <span>${esc(q)}</span></button>`).join('');
+  $$('#suggest .chip').forEach(c => c.onclick = () => {
+    const q = c.textContent.trim();
+    if (q === 'Ask My Clone') { setMode('clone'); $('#q').placeholder = 'Ask my clone…'; $('#q').focus(); return; }
+    if (q === 'Draft a reply') { show('mail'); mailUI.view.cat = 'Action'; mailUI.render(); toast('Pick an email that needs you, then choose a reply starter', 4000); return; }
+    ask(q === "What's due today?" ? "What's due today?" : q);
+  });
 }
 document.addEventListener('keydown', e => { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '') && $('#modal').classList.contains('hidden')) { e.preventDefault(); show('ask'); $('#q').focus(); } });
 $('#askform').onsubmit = e => { e.preventDefault(); const q = $('#q').value.trim(); if (q) { $('#q').value = ''; ask(q); } };
@@ -219,7 +234,7 @@ function show(tab) {
   $$('.tab').forEach(t => t.classList.toggle('on', t.id === tab));
   document.body.dataset.tab = tab;
   ({ today: renderToday, mail: () => mailUI.render(), board: renderBoard, lib: renderLib, imp: renderImport, set: renderSettings })[tab]?.();
-  if (tab !== 'ask') window.scrollTo(0, 0);
+  if (tab !== 'ask') window.scrollTo(0, 0); else updateEmptyState();
   window.history.replaceState(null, '', tab === 'ask' ? location.pathname : '#' + tab);
 }
 $$('#tabs button').forEach(b => b.onclick = () => show(b.dataset.tab));
@@ -242,7 +257,7 @@ function renderSummary() {
   const pct = total ? Math.round(done / total * 100) : 0, needYou = mailState.counts.Action || 0;
   const hr = new Date().getHours(), name = store.settings.ownerName ? ', ' + store.settings.ownerName : '';
   $('#hello').textContent = `${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}${name}`;
-  $('#helloDate').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  $('#helloDate').textContent = new Date().toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' });
   const hot = g.overdue.length + g.today.length;
   $('#helloSub').textContent = !total ? 'Nothing on your list yet. Add a to-do, or import some notes.' : hot ? `${plural(g.overdue.length, 'thing')} overdue and ${g.today.length} due today. Start with the first one.` : open.length ? `Nothing urgent. ${plural(open.length, 'to-do')} open.` : 'All caught up. Enjoy it.';
   const ring = $('#todayRing'); ring.innerHTML = ringSvg(pct) + `<div class="rcenter"><b>${pct}%</b><span>${done} of ${total} done</span></div>`;
@@ -262,7 +277,7 @@ function renderTimeline() {
   for (const [label, test] of gs) {
     const list = brief.upcoming.filter(x => !seen.has(x) && test(x)); list.forEach(x => seen.add(x)); if (!list.length) continue;
     out.push(`<div class="tl-grp"><h4>${label}</h4><ol class="tl-list">${list.slice(0, label === 'Later' ? 3 : 4).map(x => { const d = new Date(x.date + 'T00:00'), n = dayN(x.date);
-      return `<li class="tl-item${n <= 7 ? ' soon' : ''}"><span class="tl-date"><b>${d.getDate()}</b><small>${d.toLocaleDateString(undefined, { month: 'short' })}</small></span><div class="tl-body"><p>${esc(x.text)}</p><small><a data-id="${esc(x.id)}" data-open="1">${esc(x.title)}</a> · ${esc(x.area)}</small></div></li>`; }).join('')}</ol></div>`);
+      return `<li class="tl-item${n <= 7 ? ' soon' : ''}"><span class="tl-date"><b>${d.getDate()}</b><small>${d.toLocaleDateString('en-AU', { month: 'short' })}</small></span><div class="tl-body"><p>${esc(x.text)}</p><small><a data-id="${esc(x.id)}" data-open="1">${esc(x.title)}</a> · ${esc(x.area)}</small></div></li>`; }).join('')}</ol></div>`);
   }
   $('#upcoming').innerHTML = out.join('') || emptyState('calendar', 'Nothing dated yet', 'Dates in your notes, like “by 12 Dec”, show up here.');
 }
@@ -315,7 +330,7 @@ function renderPlan() {
 
 // ---------- Snooze ----------
 let snzTid = null;
-const dayLabel = iso => new Date(iso + 'T00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+const dayLabel = iso => new Date(iso + 'T00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
 async function setSnooze(tid, iso) {
   const st = { ...(store.settings.taskState || {}) }, prev = st[tid]?.snooze;
   st[tid] = { ...(st[tid] || {}) }; if (iso) st[tid].snooze = iso; else delete st[tid].snooze;
@@ -323,21 +338,26 @@ async function setSnooze(tid, iso) {
   refreshTodos();
   toastUndo(iso ? `Snoozed until ${dayLabel(iso)}` : 'Back on your list', async () => { await setSnooze(tid, prev || ''); });
 }
-function refreshTodos() { renderTodos(); renderPlan(); renderWeekly(); if ($('#board').classList.contains('on')) renderBoard(); }
+function refreshTodos() { renderTodos(); renderPlan(); renderWeekly(); if ($('#board').classList.contains('on')) renderBoard(); refreshChatCards(); }
 function openSnooze(tid) {
   const t = items.find(x => x.tid === tid); if (!t) return; snzTid = tid;
   $('#snzText').textContent = t.text;
   const now = new Date(), tm = snoozeDate('tomorrow', now), wk = snoozeDate('week', now);
   $('#snoozeDlg [data-snzk=tomorrow]').innerHTML = `${icon('sun')} <span>Tomorrow</span><small>${esc(dayLabel(tm))}</small>`;
   $('#snoozeDlg [data-snzk=week]').innerHTML = `${icon('calendar-days')} <span>Next week</span><small>Monday ${esc(dayLabel(wk).replace(/^\w+,\s*/, ''))}`;
-  const inp = $('#snzDate'); inp.min = tm; inp.value = tm;
+  const inp = $('#snzDate'); inp.value = formatAuDate(tm); $('#snzDateErr').textContent = '';
   $('#snzUndo').classList.toggle('hidden', !t.snooze);
   $('#snoozeDlg').showModal();
 }
 $('#snoozeDlg').addEventListener('click', async e => {
   const b = e.target.closest('[data-snzk]'); if (b) { $('#snoozeDlg').close(); await setSnooze(snzTid, snoozeDate(b.dataset.snzk)); }
 });
-$('#snzForm').onsubmit = async e => { e.preventDefault(); const v = $('#snzDate').value; if (!v) return; $('#snoozeDlg').close(); await setSnooze(snzTid, v); };
+$('#snzForm').onsubmit = async e => {
+  e.preventDefault(); const v = parseAuDate($('#snzDate').value);
+  if (!v) { $('#snzDateErr').textContent = 'Use day/month/year, e.g. 05/12/2026.'; $('#snzDate').focus(); return; }
+  if (v <= isoDay(new Date())) { $('#snzDateErr').textContent = 'Pick a date after today.'; $('#snzDate').focus(); return; }
+  $('#snoozeDlg').close(); await setSnooze(snzTid, v);
+};
 $('#snzUndo').onclick = async () => { $('#snoozeDlg').close(); await setSnooze(snzTid, ''); };
 $('#snzClose').onclick = () => $('#snoozeDlg').close();
 document.addEventListener('click', e => {
@@ -350,15 +370,21 @@ const OPEN_GROUPS = new Set(['overdue', 'today', 'week']);
 function renderTodos() {
   const g = grouped(items), open = items.filter(t => !t.done && t.bucket !== 'old');
   $('#ntasks').textContent = open.length; if ($('#today').classList.contains('on')) renderSummary();
-  const row = t => `<li class="todo ${t.bucket}"><label><input type="checkbox" data-tid="${esc(t.tid)}"${t.done ? ' checked' : ''} aria-label="Done: ${esc(t.text)}"><span class="tt">${esc(t.text)}</span></label>` +
+  // rows already shown in the Start here card are not repeated in the list below
+  const shown = new Set(store.docs.length ? startHereList().slice(0, 3).filter(x => x.type === 'todo').map(x => x.t.tid) : []);
+  let hiddenN = 0;
+  const row = t => { if (shown.has(t.tid)) return ''; return `<li class="todo ${t.bucket}"><label><input type="checkbox" data-tid="${esc(t.tid)}"${t.done ? ' checked' : ''} aria-label="Done: ${esc(t.text)}"><span class="tt">${esc(t.text)}</span></label>` +
     `<small><span class="tmeta">${t.snooze ? `<span class="due snoozed">${icon('clock', 'xs')} Snoozed until ${esc(dayLabel(t.snooze))}</span>${t.due ? ` · was due ${esc(t.when)}` : ''} · ` : t.when ? `<span class="due ${t.bucket}">${t.bucket === 'overdue' ? icon('triangle-alert', 'xs') + ' ' : ''}${esc(t.when)}</span> · ` : ''}<a data-id="${esc(t.id)}" data-open="1">${esc(t.title)}</a> · ${esc(t.area)}</span>` +
-    (t.done ? '' : `<button type="button" class="quiet snzrow" data-snz="${esc(t.tid)}" aria-haspopup="dialog" aria-label="Snooze: ${esc(t.text)}" title="Snooze">${icon(t.snooze ? 'rotate-ccw' : 'clock')}</button>`) + `</small></li>`;
-  $('#todoGroups').innerHTML = BUCKETS.filter(([k]) => g[k].length).map(([k, label]) => {
-    const list = g[k].slice(0, k === 'nodate' ? 25 : 40).map(row).join('');
+    (t.done ? '' : `<button type="button" class="quiet snzrow" data-snz="${esc(t.tid)}" aria-haspopup="dialog" aria-label="Snooze: ${esc(t.text)}" title="Snooze">${icon(t.snooze ? 'rotate-ccw' : 'clock')}<span>${t.snooze ? 'Change' : 'Snooze'}</span></button>`) + `</small></li>` };
+  const parts = BUCKETS.filter(([k]) => g[k].length).map(([k, label]) => {
+    const kept = g[k].filter(t => !shown.has(t.tid)), rows = kept.slice(0, k === 'nodate' ? 25 : 40).map(row).filter(Boolean), list = rows.join('');
+    hiddenN += g[k].length - kept.length;
+    if (!rows.length) return '';
     return OPEN_GROUPS.has(k) || (k === 'nodate' && !g.overdue.length && !g.today.length && !g.week.length)
-      ? `<h4 class="grp ${k}">${label} <span class="pill">${g[k].length}</span></h4><ul class="list todolist">${list}</ul>`
-      : `<details class="grp"><summary><h4 class="grp ${k}">${label} <span class="pill">${g[k].length}</span></h4></summary><ul class="list todolist">${list}</ul></details>`;
-  }).join('') || emptyState('clipboard-check', 'No to-dos yet', 'Lines like <code>- [ ] thing</code>, <code>TODO: thing</code> or <code>Remember: thing</code> in your notes show up here, with due dates like “by Friday”. Or add one above.');
+      ? `<h4 class="grp ${k}">${label} <span class="pill">${kept.length}</span></h4><ul class="list todolist">${list}</ul>`
+      : `<details class="grp"><summary><h4 class="grp ${k}">${label} <span class="pill">${kept.length}</span></h4></summary><ul class="list todolist">${list}</ul></details>`;
+  });
+  $('#todoGroups').innerHTML = parts.join('') + (hiddenN ? `<p class="muted small sh-note">${icon('flag', 'xs')} ${hiddenN} ${hiddenN === 1 ? 'to-do is' : 'to-dos are'} shown in <b>Start here</b> above.</p>` : '') || emptyState('clipboard-check', 'No to-dos yet', 'Lines like <code>- [ ] thing</code>, <code>TODO: thing</code> or <code>Remember: thing</code> in your notes show up here, with due dates like “by Friday”. Or add one above.');
 }
 document.addEventListener('change', async e => {
   const c = e.target.closest('input[data-tid]'); if (!c) return;
@@ -367,7 +393,7 @@ document.addEventListener('change', async e => {
   await store.saveSettings({ taskState: st });
   items = todos(brief, store.docs, st, new Date(), store.areas());
   if (c.checked) toast('Nice — done'); 
-  setTimeout(() => { renderTodos(); renderPlan(); renderWeekly(); if ($('#board').classList.contains('on')) renderBoard(); }, c.checked ? 450 : 0);
+  setTimeout(() => { renderTodos(); renderPlan(); renderWeekly(); if ($('#board').classList.contains('on')) renderBoard(); refreshChatCards(); }, c.checked ? 450 : 0);
 });
 $('#todoForm').onsubmit = async e => {
   e.preventDefault(); const t = $('#todoText').value.trim(); if (!t) return;
@@ -441,7 +467,7 @@ function renderWeekly() {
   const el = $('#weekly');
   if (!canUse(store.settings, 'weekly')) { const w = weeklyReview(noteDocs(), brief), g = grouped(items); el.innerHTML = `<h3>${icon('calendar')} Weekly digest</h3><p class="muted">This week: ${w.newNotes} new notes · ${g.overdue.length} overdue · ${g.today.length + g.week.length} due in 7 days.</p>` + upsell('weekly'); return; }
   const w = weeklyReview(noteDocs(), brief);
-  const day = s => new Date(s + 'T00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  const day = s => new Date(s + 'T00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
   el.innerHTML = `<h3>${icon('calendar')} Weekly review</h3><div class="grid3">
     <div><div class="stat">${w.newNotes}</div><div class="muted small">new notes this week${w.byArea.length ? ': ' + w.byArea.slice(0, 4).map(([a, n]) => `${esc(a)} ${n}`).join(', ') : ''}</div></div>
     <div><b>Next 14 days</b><ul class="list">${w.soon.slice(0, 5).map(u => li(u.text, u, `<span class="when">${day(u.date)}</span>`)).join('') || '<li class="muted">Nothing dated.</li>'}</ul></div>
@@ -643,7 +669,7 @@ function renderPro() {
   $('#cloneLicStatus').textContent = { none: 'Not started', trial: `Free preview · ${cs.daysLeft} days left`, 'trial-ended': 'Preview ended', active: 'Active', 'renew-soon': `Renew in ${cs.daysLeft} days`, expired: 'Ended' }[cs.state];
   $('#clonePriceTxt').textContent = `${CONFIG.clonePrice} ${CONFIG.clonePriceNote}`;
   $('#cloneLicInfo').textContent = s.cloneLicence ? `Key ${s.cloneLicence.id} · ${cs.state === 'expired' ? 'ended' : 'renews'} ${new Date(s.cloneLicence.expires + 'T12:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}. Renewing gives you a new key for the next year.` : (CONFIG.cloneCheckoutUrl ? '' : 'Buying My Clone is coming soon — nothing to pay yet.');
-  if (on) $('#proKeyInfo').textContent = `Key ${s.licence.id}${s.licence.activated ? ' · unlocked ' + new Date(s.licence.activated).toLocaleDateString() : ''}. Your key also comes back when you restore a backup.`;
+  if (on) $('#proKeyInfo').textContent = `Key ${s.licence.id}${s.licence.activated ? ' · unlocked ' + new Date(s.licence.activated).toLocaleDateString('en-AU') : ''}. Your key also comes back when you restore a backup.`;
 }
 $('#activate').onclick = async () => { const k = $('#licenceKey').value; if (!k.trim()) { $('#licMsg').textContent = 'Paste your key first.'; return; } $('#licMsg').textContent = 'Checking…'; const r = await activateKey(k); if (r.ok) { $('#licenceKey').value = ''; $('#licMsg').textContent = ''; } };
 $('#deactivate').onclick = async () => { if (!confirm('Remove Pro from this device? You can paste your key again any time.')) return; await store.saveSettings({ licence: null, backend: 'offline' }); rebuild(); renderSettings(); toast('Pro removed from this device'); };
@@ -747,6 +773,8 @@ $('#reloadBtn').onclick = () => location.reload();
 // ---------- Start ----------
 (async () => {
   store = await Store.open();
+  await chats.load();
+  renderChatList(); updateEmptyState();
   cloneUI = initClone({ $, esc, toast, download, setMode, get store() { return store; }, aiReady: () => canUse(store.settings, 'ai') && store.settings.backend !== 'offline' });
   await cloneUI.load();
   compose = initCompose({ $, esc, toast, toastAction, get store() { return store; }, canUse: f => canUse(store.settings, f), isDesktop: () => desktop, onSent: sentDone });
@@ -769,7 +797,6 @@ $('#reloadBtn').onclick = () => location.reload();
   }).catch(() => {});
   const lk = location.hash.match(/licence=([^&]+)/);
   if (lk) { history.replaceState(null, '', location.pathname); const r = await activateKey(decodeURIComponent(lk[1]), true); if (!r.ok) toast('That Pro link did not work: ' + r.reason, 6000); }
-  if (store.docs.length) addMsg('bot', `Hey${store.settings.ownerName ? ' ' + esc(store.settings.ownerName) : ''} 👋 I'm your Chief of Staff. I know <b>${noteCount()}</b> notes${mailState.total ? ` and <b>${mailState.total}</b> email threads` : ''}. Ask me anything — I'll show where each answer came from. Or tell me to do things: <i>plan my day</i>, <i>remind me to…</i>, <i>note: …</i> (say <i>help</i> for more).`);
   const P = new URLSearchParams(location.search);
   const tab = P.get('tab') || location.hash.slice(1);
   if (['today', 'mail', 'board', 'lib', 'imp', 'set'].includes(tab)) show(tab);
@@ -778,6 +805,8 @@ $('#reloadBtn').onclick = () => location.reload();
 for (const el of document.querySelectorAll('[data-company]')) el.textContent = CONFIG.companyName || CONFIG.productName;
 if (CONFIG.productName !== 'Second Brain') document.title = document.title.replace('Second Brain', CONFIG.productName);
 window.__sb = { store, ready: true, compose, get desktop() { return desktop; }, ask, show, setMode, get clone() { return cloneUI; }, get mail() { return mailState; }, mailUI, get index() { return index; }, get sem() { return sem; }, get items() { return items; }, saveSeen };
+  { const last = chats.all().filter(c => c.messages.length).sort((a, b) => b.updated - a.updated)[0];
+    if (last) { curChatId = last.id; chatHist = last.messages.map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text })); renderChat(); } }
 })();
 
 // ---------- Sending (always through the review screen) ----------
@@ -866,3 +895,154 @@ document.addEventListener('keydown', e => {
   if (e.key === '?' && !typing && !e.ctrlKey && !e.metaKey && $('#modal').classList.contains('hidden') && !$('#palette').open && !$('#capture').open) { e.preventDefault(); openKeys(); }
 });
 if (isMac) { const k = $('#palBtn kbd'); if (k) k.textContent = '⌘K'; }
+
+// ======================= v0.9: chat-first home, saved conversations, in-chat cards =======================
+const chats = createChatStore({ getKV: k => store.getKV(k), setKV: (k, v) => store.setKV(k, v) });
+let curChatId = null;
+const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+function ensureChat() {
+  let c = curChatId && chats.get(curChatId);
+  if (!c) { c = { id: newId(), title: 'New chat', titled: false, created: Date.now(), updated: Date.now(), messages: [], mode: 'assistant' }; curChatId = c.id; chats.put(c); }
+  return c;
+}
+function greetingWord() { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
+function updateEmptyState() {
+  const c = curChatId && chats.get(curChatId), empty = !c || !c.messages.length;
+  const has = store && store.docs.length > 0;
+  $('#chatEmpty').classList.toggle('hidden', !empty || !has);
+  document.body.classList.toggle('chat-empty-on', empty && has);
+  const name = store?.settings.ownerName ? ', ' + store.settings.ownerName : '';
+  $('#ceHello').textContent = `${greetingWord()}${name}`;
+  $('#suggest').classList.toggle('hidden', !has || mode === 'clone' || !empty);
+}
+const backendLabel = m => m.backend === 'offline' ? icon('lock') + ' offline brain' + (index.semantic ? ' · smart search' : '') : m.backend === 'openrouter' ? icon('sparkles') + ' OpenRouter' : m.backend === 'ollama' ? icon('hard-drive') + ' Ollama' : m.backend === 'assistant' ? icon('bot') + ' assistant · on this device' : m.backend === 'clone' ? icon('scan-face') + ' your clone · only from your own words · on this device' : '';
+
+// ---- in-chat cards ----
+function todoCardHtml() {
+  const g = grouped(items), list = [...g.overdue, ...g.today, ...g.week].slice(0, 6);
+  if (!list.length) return `<div class="icard"><div class="icard-h">${icon('clipboard-check')} <b>To-dos</b></div><p class="muted small">Nothing overdue or due in the next 7 days. 🎉</p></div>`;
+  const rows = list.map(t => `<li class="ic-row ${t.bucket}"><label><input type="checkbox" data-tid="${esc(t.tid)}" aria-label="Done: ${esc(t.text)}"><span class="tt">${esc(t.text)}</span></label>
+    <span class="due ${t.bucket}">${t.bucket === 'overdue' ? icon('triangle-alert', 'xs') + ' ' : ''}${esc(dueWord(t))}</span>
+    <button type="button" class="quiet ic-snz" data-snz="${esc(t.tid)}" aria-haspopup="dialog" aria-label="Snooze: ${esc(t.text)}">${icon('clock', 'xs')} <span>Snooze</span></button></li>`).join('');
+  const more = g.overdue.length + g.today.length + g.week.length - list.length;
+  return `<div class="icard icard-todo"><div class="icard-h">${icon('list-checks')} <b>Your to-dos</b><span class="pill">${g.overdue.length} overdue · ${g.today.length} today</span><button type="button" class="quiet small-btn ic-open" data-goto="today">Open Today ${icon('chevron-right', 'xs')}</button></div><ul class="ic-list">${rows}</ul>${more > 0 ? `<p class="muted small">+${more} more in Today</p>` : ''}</div>`;
+}
+function mailCardHtml() {
+  const counts = mailState.counts || {}, need = actionMails();
+  if (!mailState.total) return `<div class="icard"><div class="icard-h">${icon('mail')} <b>Mail</b></div><p class="muted small">No emails yet. <button type="button" class="quiet small-btn" data-goto="mail">Add emails</button></p></div>`;
+  const chips = CATEGORIES.filter(c => counts[c.id]).map(c => `<button type="button" class="chip ic-cat" data-mcat-jump="${esc(c.id)}">${icon(c.ic, 'xs')} ${esc(c.label)} <b>${counts[c.id]}</b></button>`).join('');
+  const rows = need.slice(0, 4).map(d => { const r = mailState.byId.get(d.id) || {}; return `<li class="ic-mail"><button type="button" class="ic-mailbtn" data-openmail="${esc(d.id)}"><span class="ic-from">${icon('zap', 'xs')} ${esc(d.mail?.from?.name || d.mail?.from?.addr || 'Unknown')}</span><b>${esc(d.title)}</b>${r.ask ? `<small>${esc(String(r.ask).slice(0, 120))}</small>` : ''}</button></li>`; }).join('');
+  return `<div class="icard icard-mail"><div class="icard-h">${icon('inbox')} <b>Mail sorter</b><span class="pill">${counts.Action || 0} need you · ${mailState.total} threads</span><button type="button" class="quiet small-btn ic-open" data-goto="mail">Open Mail ${icon('chevron-right', 'xs')}</button></div>
+    <div class="chips ic-cats">${chips}</div>${rows ? `<p class="ic-sub">Needs you</p><ul class="ic-list">${rows}</ul>` : '<p class="muted small">Nothing is waiting on you. 🙌</p>'}</div>`;
+}
+
+
+// ---- rendering a conversation ----
+function msgHtml(m, i, last) {
+  if (m.role === 'user') return `<div class="msg me" data-mi="${i}"><div class="bubble">${esc(m.text).replace(/\n/g, '<br>')}</div><div class="macts"><button type="button" class="mact" data-edit="${i}" aria-label="Edit message" title="Edit">${icon('pencil')}</button><button type="button" class="mact" data-copymsg="${i}" aria-label="Copy message" title="Copy">${icon('copy')}</button></div></div>`;
+  let h = renderMarkdown(m.text, m.cites || []);
+  if (m.cites?.length) h += '<div class="sources"><b>Sources</b>' + m.cites.map(c => `<button class="src" data-id="${esc(c.id)}">[${c.n}] ${esc(c.title)} <span class="tag">${esc(c.source)}</span><span class="tag">${esc(c.area)}</span></button>`).join('') + '</div>';
+  if (m.note) h += `<div class="note">${icon('info')} ${esc(m.note)}</div>`;
+  if (m.card === 'todos') h += todoCardHtml(); else if (m.card === 'mail') h += mailCardHtml();
+  if (m.copy) h += `<div class="row-btns tight">${m.compose ? `<button class="small-btn" data-compose="${esc(JSON.stringify({ ...m.compose, body: m.copy }))}">${icon('send')} Review &amp; send</button>` : ''}<button class="ghost small-btn" data-copytext="${esc(m.copy)}">${icon('copy')} Copy draft</button></div>`;
+  if (m.undo) h += `<div class="row-btns tight"><button class="ghost small-btn" data-undo="${esc(JSON.stringify(m.undo))}">${icon('undo-2')} Undo</button></div>`;
+  const meta = backendLabel(m);
+  return `<div class="msg bot" data-mi="${i}"><div class="bubble">${h}<div class="macts bot-acts"><button type="button" class="mact" data-copymsg="${i}" aria-label="Copy answer" title="Copy">${icon('copy')}</button>${last ? `<button type="button" class="mact" data-regen="${i}" aria-label="Regenerate answer" title="Regenerate">${icon('refresh-cw')}</button>` : ''}${meta ? `<span class="meta">${meta}</span>` : ''}</div></div></div>`;
+}
+function renderChat(animate = false) {
+  const c = curChatId && chats.get(curChatId), msgs = c ? c.messages : [];
+  const lastBot = msgs.map(m => m.role).lastIndexOf('bot');
+  $('#chat').innerHTML = msgs.map((m, i) => msgHtml(m, i, i === lastBot)).join('');
+  updateEmptyState();
+  const last = $('#chat').lastElementChild;
+  if (animate && last && !reduceMotion()) {
+    last.classList.add('reveal');
+    if (last.classList.contains('bot')) streamIn(last.querySelector('.bubble'));
+  }
+  if (last) last.scrollIntoView({ behavior: 'smooth', block: 'end' });
+}
+function renderChatList() {
+  const q = $('#chatSearch')?.value || '';
+  const groups = groupChats(chats.all().filter(c => c.messages.length), new Date(), q);
+  $('#chatList').innerHTML = groups.map(g => `<div class="cl-grp"><h4>${esc(g.label)}</h4>${g.chats.map(c => `<div class="cl-item${c.id === curChatId ? ' on' : ''}"><button type="button" class="cl-open" data-chat="${esc(c.id)}" title="${esc(c.title)}">${esc(c.title)}</button><button type="button" class="cl-del" data-chatdel="${esc(c.id)}" aria-label="Delete chat: ${esc(c.title)}" title="Delete chat">${icon('trash-2')}</button></div>`).join('')}</div>`).join('')
+    || `<p class="muted small cl-none">${q ? 'No chats match.' : 'Your chats will appear here.'}</p>`;
+}
+function openChat(id) {
+  const c = chats.get(id); if (!c) return; curChatId = id; chatHist = c.messages.filter(m => m.role === 'user' || m.role === 'bot').map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text }));
+  show('ask'); renderChat(); renderChatList(); closeDrawer();
+}
+function newChat() { curChatId = null; chatHist = []; show('ask'); renderChat(); renderChatList(); closeDrawer(); $('#q').focus(); }
+$('#newChat').onclick = newChat;
+$('#chatSearch').addEventListener('input', renderChatList);
+$('#chatList').addEventListener('click', async e => {
+  const del = e.target.closest('[data-chatdel]');
+  if (del) { const id = del.dataset.chatdel; await chats.remove(id); if (id === curChatId) { curChatId = null; chatHist = []; renderChat(); } renderChatList(); toast('Chat deleted'); return; }
+  const b = e.target.closest('[data-chat]'); if (b) openChat(b.dataset.chat);
+});
+
+// ---- message actions: copy / edit / regenerate ----
+function curMessages() { const c = curChatId && chats.get(curChatId); return c ? c.messages : []; }
+async function rerun(q) { $('#q').value = ''; await ask(q); }
+$('#chat').addEventListener('click', async e => {
+  const cp = e.target.closest('[data-copymsg]');
+  if (cp) { const m = curMessages()[+cp.dataset.copymsg]; try { await navigator.clipboard.writeText(m.text); toast('Copied'); } catch { toast('Could not copy'); } return; }
+  const ed = e.target.closest('[data-edit]');
+  if (ed) {
+    const c = chats.get(curChatId), i = +ed.dataset.edit, m = c.messages[i];
+    const box = ed.closest('.msg'); box.querySelector('.bubble').innerHTML = `<textarea class="edit-ta" rows="3" aria-label="Edit your message">${esc(m.text)}</textarea><div class="row-btns tight"><button type="button" class="small-btn" data-editsave="${i}">Save &amp; send</button><button type="button" class="ghost small-btn" data-editcancel>Cancel</button></div>`;
+    box.querySelector('.macts')?.remove(); box.querySelector('textarea').focus(); return;
+  }
+  if (e.target.closest('[data-editcancel]')) { renderChat(); return; }
+  const sv = e.target.closest('[data-editsave]');
+  if (sv) {
+    const c = chats.get(curChatId), i = +sv.dataset.editsave, text = sv.closest('.msg').querySelector('textarea').value.trim(); if (!text) return;
+    c.messages = c.messages.slice(0, i); await chats.put(c); chatHist = c.messages.map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text })); renderChat(); await rerun(text); return;
+  }
+  const rg = e.target.closest('[data-regen]');
+  if (rg) {
+    const c = chats.get(curChatId), i = +rg.dataset.regen; let u = i - 1; while (u >= 0 && c.messages[u].role !== 'user') u--;
+    if (u < 0) return; const q = c.messages[u].text; c.messages = c.messages.slice(0, u); await chats.put(c); chatHist = c.messages.map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text })); renderChat(); await rerun(q); return;
+  }
+  const go = e.target.closest('[data-goto]'); if (go) { show(go.dataset.goto); return; }
+  const om = e.target.closest('[data-openmail]'); if (om) { mailUI.view.cat = ''; show('mail'); mailUI.open(om.dataset.openmail); return; }
+  const cj = e.target.closest('[data-mcat-jump]'); if (cj) { mailUI.view.cat = cj.dataset.mcatJump; show('mail'); return; }
+});
+
+// ---- sidebar collapse (desktop) and drawer (phone) ----
+function setCollapsed(on) { document.body.classList.toggle('side-collapsed', on); $('#sideCollapse').setAttribute('aria-expanded', String(!on)); try { localStorage.setItem('sb-side', on ? '1' : '0'); } catch {} }
+$('#sideCollapse').onclick = () => setCollapsed(!document.body.classList.contains('side-collapsed'));
+try { if (localStorage.getItem('sb-side') === '1') setCollapsed(true); } catch {}
+function openDrawer() { document.body.classList.add('drawer-open'); $('#drawerBtn').setAttribute('aria-expanded', 'true'); }
+function closeDrawer() { document.body.classList.remove('drawer-open'); $('#drawerBtn')?.setAttribute('aria-expanded', 'false'); }
+$('#drawerBtn').onclick = () => document.body.classList.contains('drawer-open') ? closeDrawer() : openDrawer();
+$('#side').addEventListener('click', e => { if (e.target.closest('#tabs button')) closeDrawer(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+$('#attachBtn').onclick = () => show('imp');
+
+$('#q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#askform').requestSubmit(); } });
+const growQ = () => { const q = $('#q'); q.style.height = 'auto'; q.style.height = Math.min(q.scrollHeight, 200) + 'px'; };
+$('#q').addEventListener('input', growQ);
+
+function refreshChatCards() { if (curChatId && chats.get(curChatId)?.messages.some(m => m.card)) { const y = window.scrollY; renderChat(); window.scrollTo(0, y); } }
+$('#drawerScrim').onclick = closeDrawer;
+
+// streaming-style reveal: fade the answer's words in one after another. The text itself is complete
+// in the DOM from the start (screen readers and copy get all of it); skipped for reduced motion.
+function streamIn(root) {
+  if (!root) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = [];
+  let n; while ((n = walker.nextNode())) { if (n.nodeValue.trim() && !n.parentElement.closest('.macts,.sources,.icard,pre,code')) nodes.push(n); }
+  const total = nodes.reduce((a, nd) => a + nd.nodeValue.length, 0);
+  if (!total || total > 6000) return;
+  const step = Math.min(28, 1200 / Math.max(1, nodes.reduce((a, nd) => a + nd.nodeValue.split(/\s+/).length, 0)));
+  let i = 0;
+  for (const nd of nodes) {
+    const frag = document.createDocumentFragment();
+    for (const part of nd.nodeValue.split(/(\s+)/)) {
+      if (!part) continue;
+      if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); continue; }
+      const sp = document.createElement('span'); sp.className = 'streamw'; sp.textContent = part; sp.style.animationDelay = (i++ * step).toFixed(0) + 'ms'; frag.appendChild(sp);
+    }
+    nd.parentNode.replaceChild(frag, nd);
+  }
+}

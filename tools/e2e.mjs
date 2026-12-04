@@ -43,9 +43,10 @@ async function newPage(ctx, label) {
   return page;
 }
 async function askQ(page, q) {
-  const before = await page.locator('.msg.bot').count();
+  const snap = () => page.evaluate(() => { const b = document.querySelectorAll('.msg.bot'); return b.length + '|' + (b.length ? b[b.length - 1].innerHTML.length + ':' + b[b.length - 1].innerText.slice(0, 80) : ''); });
+  const before = await snap();
   await page.fill('#q', q); await page.press('#q', 'Enter');
-  await page.waitForFunction(n => { const b = document.querySelectorAll('.msg.bot'); return b.length > n && !b[b.length - 1].querySelector('.dots'); }, before, { timeout: 15000 });
+  await page.waitForFunction(prev => { const b = document.querySelectorAll('.msg.bot'); const now = b.length + '|' + (b.length ? b[b.length - 1].innerHTML.length + ':' + b[b.length - 1].innerText.slice(0, 80) : ''); return now !== prev && !document.querySelector('.dots') && !document.querySelector('.msg.pending'); }, before, { timeout: 15000 });
   return page.locator('.msg.bot').last().innerText();
 }
 const tab = (page, t) => page.click(`#tabs button[data-tab=${t}]`);
@@ -860,6 +861,124 @@ async function v08(label, vp, mobile) {
   await ctx.close();
 }
 
+async function v09(label, vp, mobile) {
+  const ctx = await browser.newContext(ctxOpts(vp, mobile)); const page = await newPage(ctx, label + '-v09');
+  await page.goto(APP, { waitUntil: 'networkidle' }); await page.waitForFunction(() => window.__sb?.ready);
+  await page.evaluate(() => window.__sb.store.saveSettings({ ownerName: 'Sam', mailMonths: 0, mailMe: ['sam@home.example'] }));
+  await tab(page, 'imp');
+  await page.setInputFiles('#mailFiles', readdirSync(DEMOMAIL).map(f => join(DEMOMAIL, f)));
+  await page.waitForFunction(() => /email threads/.test(document.querySelector('#progress').textContent), null, { timeout: 20000 });
+  await page.setInputFiles('#files', readdirSync(DEMO).map(f => join(DEMO, f)));
+  await page.waitForFunction(() => /Added \d+ notes/.test(document.querySelector('#progress').textContent) && !/Reading/.test(document.querySelector('#progress').textContent), null, { timeout: 20000 });
+  await tab(page, 'ask'); await page.waitForTimeout(300);
+
+  // chat home
+  check(`${label}: v0.9: empty chat shows a greeting with the name`, /Good (morning|afternoon|evening), Sam/.test(await page.locator('#ceHello').textContent()) && await page.locator('#chatEmpty').isVisible());
+  const chips = await page.$$eval('#suggest .qchip', els => els.map(e => e.textContent.trim()));
+  check(`${label}: v0.9: quick-action chips include due today, sort mail, draft a reply, My Clone`, ["What's due today?", 'Sort my mail', 'Draft a reply', 'Ask My Clone'].every(c => chips.includes(c)), chips.join(' | '));
+  check(`${label}: v0.9: composer is a rounded multi-line box with attach and send`, await page.evaluate(() => { const c = document.querySelector('.composer'); return document.querySelector('#q').tagName === 'TEXTAREA' && parseFloat(getComputedStyle(c).borderRadius) >= 18 && !!document.querySelector('#attachBtn') && !!document.querySelector('.sendbtn'); }));
+  await page.shot('v09-home-empty'); await page.axe('chat home (empty)');
+
+  // ask via chip
+  await page.click('#suggest .qchip:has-text("What\'s due today?")'); await page.waitForTimeout(900);
+  check(`${label}: v0.9: asking about to-dos renders an interactive to-do card`, await page.locator('#chat .icard-todo').count() === 1 && await page.locator('#chat .icard-todo input[data-tid]').count() > 0);
+  check(`${label}: v0.9: the to-do card has labelled Snooze buttons`, /Snooze/.test(await page.locator('#chat .icard-todo .ic-snz >> nth=0').innerText()));
+  check(`${label}: v0.9: the offline answer talks about the to-dos, not a stray note`, /on your plate/.test(await page.locator('#chat .msg.bot .bubble').first().innerText()));
+  check(`${label}: v0.9: greeting hides once the chat has messages`, !(await page.locator('#chatEmpty').isVisible()));
+  check(`${label}: v0.9: messages have copy and edit actions`, await page.locator('#chat .msg.me [data-edit]').count() === 1 && await page.locator('#chat .msg.bot [data-copymsg]').count() === 1 && await page.locator('#chat [data-regen]').count() === 1);
+  await page.shot('v09-chat-todos'); await page.axe('chat with to-do card');
+
+  // tick a to-do inside the card
+  const tid0 = await page.getAttribute('#chat .icard-todo input[data-tid] >> nth=0', 'data-tid');
+  const cardBefore = await page.locator('#chat .icard-todo input[data-tid]').count();
+  await page.locator(`#chat .icard-todo input[data-tid="${tid0}"]`).check(); await page.waitForTimeout(900);
+  const stillOpen = await page.locator(`#chat .icard-todo input[data-tid="${tid0}"]:not(:checked)`).count();
+  check(`${label}: v0.9: ticking a to-do in the chat card marks it done (it leaves the open list)`, stillOpen === 0 && (await page.evaluate(t => !!(window.__sb.store.settings.taskState || {})[t]?.done, tid0)), `open rows ${cardBefore}`);
+  await page.evaluate(async t => { const st = { ...(window.__sb.store.settings.taskState || {}) }; delete st[t]; await window.__sb.store.saveSettings({ taskState: st }); }, tid0);
+  await page.reload({ waitUntil: 'networkidle' }); await page.waitForFunction(() => window.__sb?.ready); await tab(page, 'ask'); await page.waitForTimeout(400);
+
+  // mail card
+  await page.fill('#q', 'Sort my mail'); await page.keyboard.press('Enter'); await page.waitForTimeout(1000);
+  check(`${label}: v0.9: Enter sends and a mail question renders the mail sorter card`, await page.locator('#chat .icard-mail').count() === 1);
+  check(`${label}: v0.9: the user message is kept after sending (composer cleared)`, (await page.inputValue('#q')) === '' && await page.locator('#chat .msg.me').count() === 2);
+  await page.shot('v09-chat-mail'); await page.axe('chat with mail card');
+  await page.fill('#q', 'line one'); await page.keyboard.press('Shift+Enter'); await page.keyboard.type('line two');
+  check(`${label}: v0.9: Shift+Enter adds a new line instead of sending`, (await page.inputValue('#q')) === 'line one\nline two');
+  await page.fill('#q', '');
+
+  // markdown rendering
+  const md = await page.evaluate(async () => { const m = await import('./js/markdown.js'); return m.renderMarkdown('**bold** and <script>x</script>\n\n- a\n- b'); });
+  check(`${label}: v0.9: markdown renders bold and lists and escapes HTML`, /<b>bold<\/b>/.test(md) && /<li>a<\/li>/.test(md) && !/<script>/.test(md));
+
+  // history in sidebar
+  if (mobile) { await page.click('#drawerBtn'); await page.waitForTimeout(400); }
+  const listTxt = await page.locator('#chatList').innerText();
+  check(`${label}: v0.9: past chats are listed under Today`, /today/i.test(listTxt) && /due today/i.test(listTxt) && await page.locator('#chatList .cl-open').count() === 1, listTxt.replace(/\n/g, ' | '));
+  await page.fill('#chatSearch', 'mail'); await page.waitForTimeout(200);
+  const filtered = await page.$$eval('#chatList .cl-open', els => els.map(e => e.textContent));
+  check(`${label}: v0.9: searching past chats finds a chat by words inside its messages`, filtered.length === 1, filtered.join('|'));
+  await page.fill('#chatSearch', 'zzz-nothing'); await page.waitForTimeout(200);
+  check(`${label}: v0.9: a search with no hits says so`, /No chats match/.test(await page.locator('#chatList').innerText()));
+  await page.fill('#chatSearch', ''); await page.waitForTimeout(200);
+  if (mobile) await page.shot('v09-drawer'); else await page.shot('v09-sidebar');
+  await page.axe('sidebar chat history');
+  await page.click('#newChat'); await page.waitForTimeout(300);
+  check(`${label}: v0.9: New chat clears the conversation and shows the greeting`, await page.locator('#chat .msg').count() === 0 && await page.locator('#chatEmpty').isVisible());
+  if (mobile) { await page.click('#drawerBtn'); await page.waitForTimeout(400); }
+  await page.click('#chatList .cl-open >> nth=0'); await page.waitForTimeout(400);
+  check(`${label}: v0.9: opening a past chat restores its messages`, await page.locator('#chat .msg').count() >= 2);
+  await page.reload({ waitUntil: 'networkidle' }); await page.waitForFunction(() => window.__sb?.ready); await page.waitForTimeout(500);
+  if (mobile) { await page.click('#drawerBtn'); await page.waitForTimeout(400); }
+  check(`${label}: v0.9: saved chats survive a reload`, await page.locator('#chatList .cl-open').count() === 1);
+  if (mobile) { await page.keyboard.press('Escape'); await page.waitForTimeout(300); check(`${label}: v0.9: Esc closes the drawer`, !(await page.evaluate(() => document.body.classList.contains('drawer-open')))); }
+  await tab(page, 'ask');
+
+  // regenerate + edit
+  await page.evaluate(() => window.__sb.ask('What is coming up?')); await page.waitForTimeout(800);
+  const nBefore = await page.locator('#chat .msg').count();
+  await page.click('#chat [data-regen]'); await page.waitForTimeout(900);
+  check(`${label}: v0.9: Regenerate replaces the last answer instead of adding a duplicate`, await page.locator('#chat .msg').count() === nBefore, `${nBefore} -> ${await page.locator('#chat .msg').count()}`);
+  await page.click('#chat .msg.me [data-edit] >> nth=-1'); await page.waitForTimeout(200);
+  check(`${label}: v0.9: Edit turns the message into a text box`, await page.locator('#chat .edit-ta').count() === 1);
+  await page.fill('#chat .edit-ta', 'Sort my mail'); await page.click('#chat [data-editsave]'); await page.waitForTimeout(1000);
+  check(`${label}: v0.9: saving an edit re-asks with the new text`, /Sort my mail/.test(await page.locator('#chat .msg.me >> nth=-1').innerText()) && await page.locator('#chat .icard-mail').count() >= 1);
+
+  // sidebar collapse on desktop
+  if (!mobile) {
+    await page.click('#sideCollapse'); await page.waitForTimeout(300);
+    check(`${label}: v0.9: the sidebar can be collapsed`, await page.evaluate(() => document.body.classList.contains('side-collapsed')));
+    await page.shot('v09-collapsed');
+    await page.click('#sideCollapse'); await page.waitForTimeout(300);
+  } else {
+    await page.click('#drawerBtn'); await page.waitForTimeout(400);
+    check(`${label}: v0.9: the menu button opens the drawer with New chat and tools`, await page.evaluate(() => document.body.classList.contains('drawer-open')) && await page.locator('#newChat').isVisible() && await page.locator('#tabs button[data-tab=today]').isVisible());
+    await page.click('#drawerScrim', { position: { x: 380, y: 400 } }); await page.waitForTimeout(300);
+    check(`${label}: v0.9: tapping outside closes the drawer`, !(await page.evaluate(() => document.body.classList.contains('drawer-open'))));
+  }
+
+  // v0.8 nits
+  await tab(page, 'today'); await page.waitForTimeout(300);
+  const snz = page.locator('#todoGroups .snzrow >> nth=0');
+  const box = await snz.boundingBox();
+  check(`${label}: v0.9: snooze control on to-do rows is bigger and labelled`, box && box.height >= 32 && /Snooze/.test(await snz.innerText()), box ? `${Math.round(box.width)}x${Math.round(box.height)}` : 'none');
+  const shTexts = await page.$$eval('#planCard .sh-check .tt', els => els.map(e => e.textContent.trim()));
+  const listTexts = await page.$$eval('#todoGroups li.todo', els => els.map(e => e.textContent.trim()));
+  check(`${label}: v0.9: Start here items are not repeated in the to-do list`, shTexts.length > 0 && !shTexts.some(t => listTexts.some(l => l.startsWith(t))), shTexts.join(' | ').slice(0, 120));
+  check(`${label}: v0.9: a note says how many to-dos are in Start here`, /shown in\s*Start here/.test(await page.locator('#todoGroups').innerText()));
+  await page.shot('v09-today-nits');
+  await page.click('#todoGroups .snzrow >> nth=0'); await page.waitForTimeout(300);
+  check(`${label}: v0.9: snooze date is typed day/month/year`, (await page.getAttribute('#snzDate', 'placeholder')) === 'dd/mm/yyyy' && /^\d\d\/\d\d\/\d{4}$/.test(await page.inputValue('#snzDate')));
+  await page.fill('#snzDate', '31/02/2027'); await page.click('#snzForm button').catch(() => {}); await page.waitForTimeout(200);
+  check(`${label}: v0.9: an impossible date is rejected`, /day\/month\/year/.test(await page.locator('#snzDateErr').textContent()));
+  await page.fill('#snzDate', '20/12/2026'); await page.click('#snzForm button').catch(() => {}); await page.waitForTimeout(500);
+  check(`${label}: v0.9: a day/month/year date snoozes the to-do`, !(await page.evaluate(() => document.querySelector('#snoozeDlg').open)));
+  await page.keyboard.press('Escape');
+
+  for (const t of ['ask', 'today', 'mail', 'board', 'lib', 'imp', 'set']) { await tab(page, t); await page.waitForTimeout(150); const o = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); check(`${label}: v0.9: no sideways scroll on ${t}`, o <= 0, `overflow ${o}px`); }
+  check(`${label}: v0.9: no page errors`, !page.errors.length, page.errors.join(' | ').slice(0, 300));
+  await ctx.close();
+}
+
 for (const [label, vp, m] of [['desktop', { width: 1366, height: 900 }, false], ['phone', { width: 390, height: 844 }, true]]) {
   if (process.env.ONLY && process.env.ONLY !== label) continue;
   if (!process.env.MAILONLY && !process.env.V07ONLY) { await landing(label, vp, m); await app(label, vp, m); await configured(label, vp, m); }
@@ -867,6 +986,7 @@ for (const [label, vp, m] of [['desktop', { width: 1366, height: 900 }, false], 
   if (!process.env.V07ONLY) await v06(label, vp, m);
   await v07(label, vp, m);
   if (!process.env.V07ONLY) await v08(label, vp, m);
+  if (!process.env.V07ONLY) await v09(label, vp, m);
 }
 await browser.close();
 const fails = results.filter(r => !r.ok);
