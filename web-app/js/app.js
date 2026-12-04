@@ -12,12 +12,14 @@ import { makeZip } from './zip.js';
 import { HOWTO } from './howto.js';
 import { loadEmbedder } from './embed.js';
 import { todos, grouped, board, snapshot, changes, digest, toICS, BUCKETS, areaOf } from './cos.js';
-import { isoDay, daysBetween, parseDay } from './dates.js';
+import { isoDay, daysBetween, parseDay, findDue, friendly } from './dates.js';
 import { route, run as runAssistant, dailyPlan } from './assistant.js';
 import { computeMail, initMail, shiftDoc, QUIET } from './mail-ui.js';
 import { icon, hydrateIcons } from './icons.js';
 import { initCompose } from './compose-ui.js';
 import { THEMES, currentTheme, setTheme } from './themes.js';
+import { snoozeDate } from './snooze.js';
+import { rankCommands, highlight } from './palette.js';
 hydrateIcons(document);
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -175,8 +177,20 @@ function toastUndo(msg, fn) {
   $('#toastUndo').onclick = async () => { t.classList.add('hidden'); await fn(); };
 }
 // Quick capture: the ＋ button or the N key, from anywhere
-function openCapture() { if (!store) return; const d = $('#capture'); $('#capText').value = ''; d.showModal(); $('#capText').focus(); }
+function openCapture() { if (!store) return; const d = $('#capture'); $('#capText').value = ''; capHint(); d.showModal(); $('#capText').focus(); }
 $('#fab').onclick = openCapture;
+
+const CAP_TIP = 'Tip: add a day like “by Friday” or “tomorrow” to give it a due date.';
+function capHint() {
+  const kind = $('[name=capKind]:checked')?.value, text = $('#capText').value.trim(), el = $('#capHint');
+  if (kind !== 'todo' || !text) { el.textContent = CAP_TIP; el.classList.remove('has'); return; }
+  const due = findDue(text, isoDay(new Date()), new Date());
+  if (due) { el.innerHTML = `${icon('calendar-check', 'xs')} Due <b>${esc(friendly(due.due, new Date()))}</b> <span class="muted">(${esc(due.phrase)})</span>`; el.classList.add('has'); }
+  else { el.textContent = CAP_TIP; el.classList.remove('has'); }
+}
+$('#capText').addEventListener('input', capHint);
+document.querySelectorAll('[name=capKind]').forEach(r => r.addEventListener('change', capHint));
+
 $('#capCancel').onclick = () => $('#capture').close();
 $('#capForm').onsubmit = async e => {
   e.preventDefault(); const text = $('#capText').value.trim(); if (!text) return;
@@ -262,22 +276,83 @@ function renderToday() {
   $('#decisions').innerHTML = brief.decisions.map(t => li(t.text, t)).join('') || `<li class="none">${emptyState('compass', 'No decisions yet', 'Lines starting with <code>Decision:</code> or <code>Rule:</code> show up here.')}</li>`;
   renderWeekly();
 }
+// "Start here": the one best next thing (oldest overdue, else due today, else an email that needs you), with Done / Snooze.
+function actionMails() { return store.docs.filter(d => d.source === 'Email' && mailState.byId.get(d.id)?.action).sort((a, b) => (b.created || '').localeCompare(a.created || '')); }
+function startHereList() {
+  const g = grouped(items), out = [];
+  for (const t of [...g.overdue, ...g.today]) out.push({ type: 'todo', t });
+  for (const d of actionMails()) out.push({ type: 'mail', d });
+  if (!out.length) for (const t of g.week) out.push({ type: 'todo', t });
+  return out;
+}
+const dueWord = t => t.bucket === 'overdue' ? `overdue (${t.when})` : t.bucket === 'today' ? 'due today' : t.due ? `due ${t.when}` : 'no date';
 function renderPlan() {
   const el = $('#planCard'); el.classList.toggle('hidden', !store.docs.length); if (!store.docs.length) return;
-  const p = dailyPlan(assistantCtx()), blocks = p.answer.split('\n\n'), top = blocks.find(b => b.startsWith('**Top 3**')) || '';
-  const n = mailState.counts.Action || 0;
-  el.innerHTML = `<h3 id="planH">${icon('calendar')} Your plan for today</h3><div class="plantop">${fmt(top.replace(/^\*\*Top 3\*\*\n/, ''), p.citations)}</div>
-    <div class="row-btns tight">${n ? `<button class="ghost small-btn" id="planMail">${icon('mail')} ${n} email${n === 1 ? '' : 's'} need${n === 1 ? 's' : ''} you</button>` : ''}<button class="ghost small-btn" id="planFull">${icon('message-square')} Full plan</button></div>`;
+  const list = startHereList(), n = mailState.counts.Action || 0, [first, ...rest] = list;
+  const snz = x => x.type === 'todo' ? `<button type="button" class="quiet small-btn snzbtn" data-snz="${esc(x.t.tid)}" aria-haspopup="dialog" aria-label="Snooze: ${esc(x.t.text)}">${icon('clock')} <span>Snooze</span></button>` : '';
+  let body;
+  if (!first) body = `<div class="sh-empty">${emptyState('circle-check', 'Nothing needs you right now', 'No overdue or due-today to-dos and no emails waiting. Enjoy it.')}</div>`;
+  else if (first.type === 'todo') {
+    const t = first.t;
+    body = `<div class="sh-main"><label class="sh-check"><input type="checkbox" data-tid="${esc(t.tid)}" aria-label="Done: ${esc(t.text)}"><span class="tt">${esc(t.text)}</span></label>
+      <div class="sh-meta"><span class="due ${t.bucket}">${t.bucket === 'overdue' ? icon('triangle-alert', 'xs') + ' ' : ''}${esc(dueWord(t))}</span><span class="sh-src"><a data-id="${esc(t.id)}" data-open="1">${esc(t.title)}</a> · ${esc(t.area)}</span></div>
+      <div class="row-btns tight sh-acts">${snz(first)}</div></div>`;
+  } else {
+    const d = first.d, r = mailState.byId.get(d.id) || {};
+    body = `<div class="sh-main"><div class="sh-mail"><span class="tt">${icon('mail')} Reply to ${esc(d.mail?.from?.name || d.mail?.from?.addr || 'them')}: ${esc(d.title)}</span></div>
+      ${r.ask ? `<div class="sh-meta">${esc(String(r.ask).slice(0, 160))}</div>` : ''}
+      <div class="row-btns tight sh-acts"><button type="button" class="ghost small-btn" data-shmail="${esc(d.id)}">${icon('mail-open')} Open email</button></div></div>`;
+  }
+  const nxt = rest.slice(0, 2).map(x => x.type === 'todo'
+    ? `<li><div class="nx-b"><span class="nx-t">${esc(x.t.text)}</span><span class="due ${x.t.bucket}">${x.t.bucket === 'overdue' ? icon('triangle-alert', 'xs') + ' ' : ''}${esc(dueWord(x.t))}</span></div>${snz(x)}</li>`
+    : `<li><button type="button" class="quiet nx-mail" data-shmail="${esc(x.d.id)}">${icon('mail')} Reply to ${esc(x.d.mail?.from?.name || 'them')}: ${esc(x.d.title)}</button></li>`).join('');
+  el.innerHTML = `<h3 id="planH">${icon('flag')} Start here</h3>${body}
+    ${nxt ? `<div class="sh-next"><h4>Then</h4><ul class="nx-list">${nxt}</ul></div>` : ''}
+    <div class="row-btns tight sh-foot">${n ? `<button class="ghost small-btn" id="planMail">${icon('mail')} ${n} email${n === 1 ? '' : 's'} need${n === 1 ? 's' : ''} you</button>` : ''}<button class="ghost small-btn" id="planFull">${icon('message-square')} Full plan</button></div>`;
   $('#planFull').onclick = () => { show('ask'); ask('Plan my day'); };
   if (n) $('#planMail').onclick = () => { mailUI.view.cat = 'Action'; show('mail'); };
 }
+
+// ---------- Snooze ----------
+let snzTid = null;
+const dayLabel = iso => new Date(iso + 'T00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+async function setSnooze(tid, iso) {
+  const st = { ...(store.settings.taskState || {}) }, prev = st[tid]?.snooze;
+  st[tid] = { ...(st[tid] || {}) }; if (iso) st[tid].snooze = iso; else delete st[tid].snooze;
+  await store.saveSettings({ taskState: st }); items = todos(brief, store.docs, st, new Date(), store.areas());
+  refreshTodos();
+  toastUndo(iso ? `Snoozed until ${dayLabel(iso)}` : 'Back on your list', async () => { await setSnooze(tid, prev || ''); });
+}
+function refreshTodos() { renderTodos(); renderPlan(); renderWeekly(); if ($('#board').classList.contains('on')) renderBoard(); }
+function openSnooze(tid) {
+  const t = items.find(x => x.tid === tid); if (!t) return; snzTid = tid;
+  $('#snzText').textContent = t.text;
+  const now = new Date(), tm = snoozeDate('tomorrow', now), wk = snoozeDate('week', now);
+  $('#snoozeDlg [data-snzk=tomorrow]').innerHTML = `${icon('sun')} <span>Tomorrow</span><small>${esc(dayLabel(tm))}</small>`;
+  $('#snoozeDlg [data-snzk=week]').innerHTML = `${icon('calendar-days')} <span>Next week</span><small>Monday ${esc(dayLabel(wk).replace(/^\w+,\s*/, ''))}`;
+  const inp = $('#snzDate'); inp.min = tm; inp.value = tm;
+  $('#snzUndo').classList.toggle('hidden', !t.snooze);
+  $('#snoozeDlg').showModal();
+}
+$('#snoozeDlg').addEventListener('click', async e => {
+  const b = e.target.closest('[data-snzk]'); if (b) { $('#snoozeDlg').close(); await setSnooze(snzTid, snoozeDate(b.dataset.snzk)); }
+});
+$('#snzForm').onsubmit = async e => { e.preventDefault(); const v = $('#snzDate').value; if (!v) return; $('#snoozeDlg').close(); await setSnooze(snzTid, v); };
+$('#snzUndo').onclick = async () => { $('#snoozeDlg').close(); await setSnooze(snzTid, ''); };
+$('#snzClose').onclick = () => $('#snoozeDlg').close();
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-snz]'); if (b) { openSnooze(b.dataset.snz); return; }
+  const m = e.target.closest('[data-shmail]'); if (m) { mailUI.view.cat = ''; show('mail'); mailUI.open(m.dataset.shmail); }
+});
+
 // ---------- To-dos ----------
 const OPEN_GROUPS = new Set(['overdue', 'today', 'week']);
 function renderTodos() {
   const g = grouped(items), open = items.filter(t => !t.done && t.bucket !== 'old');
   $('#ntasks').textContent = open.length; if ($('#today').classList.contains('on')) renderSummary();
   const row = t => `<li class="todo ${t.bucket}"><label><input type="checkbox" data-tid="${esc(t.tid)}"${t.done ? ' checked' : ''} aria-label="Done: ${esc(t.text)}"><span class="tt">${esc(t.text)}</span></label>` +
-    `<small>${t.when ? `<span class="due ${t.bucket}">${t.bucket === 'overdue' ? icon('triangle-alert', 'xs') + ' ' : ''}${esc(t.when)}</span> · ` : ''}<a data-id="${esc(t.id)}" data-open="1">${esc(t.title)}</a> · ${esc(t.area)}</small></li>`;
+    `<small><span class="tmeta">${t.snooze ? `<span class="due snoozed">${icon('clock', 'xs')} Snoozed until ${esc(dayLabel(t.snooze))}</span>${t.due ? ` · was due ${esc(t.when)}` : ''} · ` : t.when ? `<span class="due ${t.bucket}">${t.bucket === 'overdue' ? icon('triangle-alert', 'xs') + ' ' : ''}${esc(t.when)}</span> · ` : ''}<a data-id="${esc(t.id)}" data-open="1">${esc(t.title)}</a> · ${esc(t.area)}</span>` +
+    (t.done ? '' : `<button type="button" class="quiet snzrow" data-snz="${esc(t.tid)}" aria-haspopup="dialog" aria-label="Snooze: ${esc(t.text)}" title="Snooze">${icon(t.snooze ? 'rotate-ccw' : 'clock')}</button>`) + `</small></li>`;
   $('#todoGroups').innerHTML = BUCKETS.filter(([k]) => g[k].length).map(([k, label]) => {
     const list = g[k].slice(0, k === 'nodate' ? 25 : 40).map(row).join('');
     return OPEN_GROUPS.has(k) || (k === 'nodate' && !g.overdue.length && !g.today.length && !g.week.length)
@@ -292,7 +367,7 @@ document.addEventListener('change', async e => {
   await store.saveSettings({ taskState: st });
   items = todos(brief, store.docs, st, new Date(), store.areas());
   if (c.checked) toast('Nice — done'); 
-  setTimeout(() => { renderTodos(); renderWeekly(); if ($('#board').classList.contains('on')) renderBoard(); }, c.checked ? 450 : 0);
+  setTimeout(() => { renderTodos(); renderPlan(); renderWeekly(); if ($('#board').classList.contains('on')) renderBoard(); }, c.checked ? 450 : 0);
 });
 $('#todoForm').onsubmit = async e => {
   e.preventDefault(); const t = $('#todoText').value.trim(); if (!t) return;
@@ -336,7 +411,7 @@ function renderChanges() {
     (c.finished.length ? `<div><b>${icon('party-popper', 'xs')} ${part(c.finished.length, 'to-do')} done</b></div>` : '') + '</div>';
 }
 // the Chief of Staff answers from the live to-do list: done ones left out, overdue and soonest first
-const ORDER = { overdue: 0, today: 1, week: 2, later: 3, nodate: 4 };
+const ORDER = { overdue: 0, today: 1, week: 2, later: 3, nodate: 4, snoozed: 5 };
 const openItems = () => items.filter(t => !t.done && t.bucket !== 'old').sort((a, b) => ORDER[a.bucket] - ORDER[b.bucket] || (a.due || '9').localeCompare(b.due || '9'));
 const askBrief = () => ({ ...brief, tasks: openItems() });
 const saveSeen = () => { if (store && store.docs.length) store.setKV('lastSeen', snapshot(noteDocs(), items, brief)).catch(() => {}); };
@@ -718,3 +793,76 @@ document.addEventListener('click', e => {
 $('#capBtn').onclick = () => openCapture();
 $('#newMail').onclick = () => compose.open({ kind: 'email' });
 $('#newText').onclick = () => compose.open({ kind: 'text' });
+
+// ---------- Command palette (Ctrl/Cmd+K) ----------
+const isMac = /Mac|iPhone|iPad/.test(navigator.platform || '');
+let palItems = [], palSel = 0, palReturn = null;
+function palCommands() {
+  const c = [
+    { id: 'plan', group: 'Actions', ic: 'calendar-check', title: 'Plan my day', keys: 'plan briefing today assistant', run: () => { show('ask'); ask('Plan my day'); } },
+    { id: 'cap', group: 'Actions', ic: 'plus', title: 'Quick capture', keys: 'add todo note new capture', hint: 'N', run: () => openCapture() },
+    { id: 'mail', group: 'Actions', ic: 'square-pen', title: 'New email', keys: 'compose write mail', run: () => compose.open({ kind: 'email' }) },
+    { id: 'text', group: 'Actions', ic: 'message-circle', title: 'New text', keys: 'sms message compose', run: () => compose.open({ kind: 'text' }) },
+    { id: 'keys', group: 'Actions', ic: 'info', title: 'Keyboard shortcuts', keys: 'keys help shortcuts', hint: '?', run: () => openKeys() },
+  ];
+  const tabs = [['ask', 'Assistant', 'message-square', 'chat ask'], ['today', 'Today', 'sun', 'dashboard home'], ['mail', 'Mail', 'mail', 'email inbox'], ['board', 'Board', 'layout-dashboard', 'status areas'], ['lib', 'Library', 'library', 'notes search'], ['imp', 'Import', 'download', 'add data upload'], ['set', 'Settings', 'settings', 'preferences']];
+  for (const [id, name, ic, keys] of tabs) c.push({ id: 'go-' + id, group: 'Go to', ic, title: name, keys: 'go to open ' + keys, run: () => show(id) });
+  for (const t of THEMES) c.push({ id: 'th-' + t.id, group: 'Themes', ic: 'palette', title: 'Theme: ' + t.name, keys: 'theme look colour appearance ' + t.name, run: () => { setTheme(t.id); toast('Theme: ' + t.name); } });
+  return c;
+}
+function palResults(q) {
+  const out = [];
+  const cmds = palCommands();
+  const matched = q.trim() ? rankCommands(q, cmds) : cmds.filter(c => c.group !== 'Themes');
+  for (const c of matched.slice(0, q.trim() ? 6 : 12)) out.push({ kind: 'cmd', ...c });
+  if (q.trim().length >= 2) {
+    const ql = q.trim().toLowerCase();
+    const todosHit = items.filter(t => !t.done && t.bucket !== 'old' && t.text.toLowerCase().includes(ql)).slice(0, 4);
+    for (const t of todosHit) out.push({ kind: 'todo', group: 'To-dos', ic: 'list-checks', title: t.text, sub: t.snooze ? 'Snoozed' : t.when ? dueWord(t) : '', run: () => { show('today'); setTimeout(() => { const el = $(`#todoGroups input[data-tid="${CSS.escape(t.tid)}"]`); el?.closest('details')?.setAttribute('open', ''); el?.closest('li')?.scrollIntoView({ block: 'center' }); el?.focus(); }, 60); } });
+    const hits = index.search(q, 12);
+    const notes = [], mails = [];
+    for (const h of hits) { const d = h.doc || store.docs.find(x => x.id === h.id); if (!d) continue; (d.source === 'Email' ? mails : notes).push({ d, body: h.body }); }
+    for (const { d, body } of notes.slice(0, 5)) out.push({ kind: 'note', group: 'Notes', ic: 'notebook', title: d.title, sub: [d.area, d.source].filter(Boolean).join(' · '), snip: body, run: () => openDoc(d.id) });
+    for (const { d, body } of mails.slice(0, 4)) out.push({ kind: 'mail', group: 'Emails', ic: 'mail', title: d.title, sub: d.mail?.from?.name || d.mail?.from?.addr || '', snip: body, run: () => { mailUI.view.cat = ''; show('mail'); mailUI.open(d.id); } });
+  }
+  return out;
+}
+function renderPalette() {
+  const q = $('#palQ').value;
+  palItems = palResults(q); palSel = Math.min(palSel, Math.max(0, palItems.length - 1));
+  let html = '', grp = '';
+  palItems.forEach((it, i) => {
+    if (it.group !== grp) { grp = it.group; html += `<div class="pal-grp" role="presentation">${esc(grp)}</div>`; }
+    html += `<div class="pal-item${i === palSel ? ' on' : ''}" role="option" id="pal-o${i}" aria-selected="${i === palSel}" data-pi="${i}"><span class="pal-ic">${icon(it.ic)}</span><span class="pal-tx"><b>${highlight(it.title, q)}</b>${it.sub ? `<small>${esc(it.sub)}</small>` : ''}${it.snip ? `<small class="pal-snip">${esc(String(it.snip).replace(/\s+/g, ' ').slice(0, 110))}</small>` : ''}</span>${it.hint ? `<kbd>${esc(it.hint)}</kbd>` : ''}</div>`;
+  });
+  if (!palItems.length) html = `<div class="pal-none">${emptyState('search-x', 'No matches', 'Try a different word, or press Esc.')}</div>`;
+  $('#palList').innerHTML = html;
+  $('#palQ').setAttribute('aria-activedescendant', palItems.length ? 'pal-o' + palSel : '');
+  $('#palList .pal-item.on')?.scrollIntoView({ block: 'nearest' });
+}
+function openPalette() {
+  if (!store || $('#palette').open) return;
+  palReturn = document.activeElement; palSel = 0; $('#palQ').value = '';
+  $('#palette').showModal(); renderPalette(); $('#palQ').focus();
+}
+function closePalette() { if ($('#palette').open) $('#palette').close(); }
+function palRun(i) { const it = palItems[i]; if (!it) return; closePalette(); it.run(); }
+$('#palette').addEventListener('close', () => { if (palReturn && document.contains(palReturn) && palReturn !== document.body) palReturn.focus?.(); palReturn = null; });
+$('#palQ').addEventListener('input', () => { palSel = 0; renderPalette(); });
+$('#palQ').addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown') { e.preventDefault(); palSel = Math.min(palSel + 1, palItems.length - 1); renderPalette(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); palSel = Math.max(palSel - 1, 0); renderPalette(); }
+  else if (e.key === 'Enter') { e.preventDefault(); palRun(palSel); }
+});
+$('#palList').addEventListener('click', e => { const r = e.target.closest('[data-pi]'); if (r) palRun(+r.dataset.pi); });
+$('#palList').addEventListener('mousemove', e => { const r = e.target.closest('[data-pi]'); if (r && +r.dataset.pi !== palSel) { palSel = +r.dataset.pi; renderPalette(); } });
+$('#palBtn').onclick = openPalette;
+$('#capTop').onclick = () => openCapture();
+function openKeys() { const d = $('#keysDlg'); if (!d.open) d.showModal(); }
+$('#keysClose').onclick = () => $('#keysDlg').close();
+document.addEventListener('keydown', e => {
+  const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '') || document.activeElement?.isContentEditable;
+  if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey) { e.preventDefault(); $('#palette').open ? closePalette() : openPalette(); return; }
+  if (e.key === '?' && !typing && !e.ctrlKey && !e.metaKey && $('#modal').classList.contains('hidden') && !$('#palette').open && !$('#capture').open) { e.preventDefault(); openKeys(); }
+});
+if (isMac) { const k = $('#palBtn kbd'); if (k) k.textContent = '⌘K'; }

@@ -35,6 +35,8 @@
   <div class="topactions">
     <button id="capBtn" class="ghost small-btn capbtn" title="Quick capture (N)"><i data-i="plus"></i><span>Quick capture</span><kbd>N</kbd></button>
     <button id="installBtn" class="ghost small-btn hidden"><i data-i="download"></i><span>Install</span></button>
+    <button id="palBtn" class="iconbtn" title="Search and jump (Ctrl+K)"><i data-i="search"></i><span class="tlabel">Search</span><kbd>Ctrl K</kbd></button>
+    <button id="capTop" class="iconbtn capt" aria-label="Quick capture" title="Quick capture"><i data-i="plus"></i></button>
     <button id="themeBtn" class="iconbtn" aria-haspopup="true" aria-expanded="false" title="Theme"><i data-i="sun-moon"></i><span class="tlabel">Theme</span></button>
     <div id="themeMenu" class="menu hidden" role="menu" aria-label="Theme"></div>
   </div>
@@ -266,7 +268,7 @@
   </div>
   <div class="card danger"><h3><i data-i="trash-2"></i> Start fresh</h3><button id="wipe" class="warn">Delete everything on this device</button></div>
   <footer class="links" id="links"></footer>
-  <p class="muted small center"><span data-brand>Second Brain</span> v0.7 · runs fully in your browser · no account</p>
+  <p class="muted small center"><span data-brand>Second Brain</span> v0.8 · runs fully in your browser · no account</p>
 </section>
 </main>
 
@@ -287,10 +289,36 @@
   </div>
 </div>
 <button id="fab" class="fab" aria-label="Quick capture (press N)" title="Quick capture (N)"><i data-i="plus"></i></button>
+<dialog id="palette" aria-label="Search and jump">
+  <div class="pal-in"><i data-i="search" aria-hidden="true"></i><input id="palQ" type="text" role="combobox" aria-expanded="true" aria-controls="palList" aria-autocomplete="list" placeholder="Search or jump to…" autocomplete="off" spellcheck="false" aria-label="Search and jump"><kbd class="pal-esc">Esc</kbd></div>
+  <div id="palList" class="pal-list" role="listbox" aria-label="Results"></div>
+  <div class="pal-foot" aria-hidden="true"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>?</kbd> shortcuts</span></div>
+</dialog>
+<dialog id="keysDlg" aria-labelledby="keysH">
+  <header class="dhead"><h3 id="keysH">Keyboard shortcuts</h3><button type="button" class="iconbtn" id="keysClose" aria-label="Close"><i data-i="x"></i></button></header>
+  <dl class="keylist">
+    <div><dt><kbd>Ctrl</kbd> <kbd>K</kbd></dt><dd>Search and jump (⌘K on a Mac)</dd></div>
+    <div><dt><kbd>N</kbd></dt><dd>Quick capture: add a to-do or note</dd></div>
+    <div><dt><kbd>/</kbd></dt><dd>Ask the assistant</dd></div>
+    <div><dt><kbd>?</kbd></dt><dd>Show this list</dd></div>
+    <div><dt><kbd>Esc</kbd></dt><dd>Close a dialog</dd></div>
+  </dl>
+</dialog>
+<dialog id="snoozeDlg" aria-labelledby="snzH">
+  <header class="dhead"><h3 id="snzH">Snooze until…</h3><button type="button" class="iconbtn" id="snzClose" aria-label="Close"><i data-i="x"></i></button></header>
+  <p class="muted small" id="snzText"></p>
+  <div class="snz-opts">
+    <button type="button" class="ghost snz-opt" data-snzk="tomorrow"></button>
+    <button type="button" class="ghost snz-opt" data-snzk="week"></button>
+  </div>
+  <form id="snzForm" class="snz-pick"><label class="field"><span>Or pick a date</span><input type="date" id="snzDate"></label><button class="small-btn">Snooze</button></form>
+  <button type="button" class="quiet small-btn hidden" id="snzUndo">Un-snooze (bring it back now)</button>
+</dialog>
 <dialog id="capture" aria-labelledby="capH">
   <form id="capForm" method="dialog">
     <h3 id="capH">Quick capture</h3>
     <input id="capText" placeholder="e.g. Email coach about Saturday by Friday" aria-label="What to capture" autocomplete="off" required>
+    <p class="caphint small muted" id="capHint" aria-live="polite">Tip: add a day like “by Friday” or “tomorrow” to give it a due date.</p>
     <div class="seg capseg" role="radiogroup" aria-label="Save as"><label><input type="radio" name="capKind" value="todo" checked> <i data-i="list-checks"></i> To-do</label><label><input type="radio" name="capKind" value="note"> <i data-i="notebook-pen"></i> Note</label></div>
     <div class="row-btns"><button id="capSave" value="save">Save</button><button id="capCancel" type="button" class="ghost">Cancel</button></div>
   </form>

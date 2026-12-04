@@ -27,11 +27,12 @@ export function todos(brief, docs, state = {}, today = new Date(), areas = null)
     const due = st.due || found?.due || '';
     const relative = !st.due && found && !ABSOLUTE.test(found.phrase);
     const area = areaOf(t, areas, d);
-    return { ...t, area, text: t.text.charAt(0).toUpperCase() + t.text.slice(1), tid, due, phrase: found?.phrase || '', done: !!st.done, doneAt: st.doneAt || '', bucket: st.done ? 'done' : bucket(due, today, relative), when: friendly(due, today), noteDate: dayOf(d) };
+    const snooze = !st.done && st.snooze && st.snooze > isoDay(today) ? st.snooze : '';
+    return { ...t, area, text: t.text.charAt(0).toUpperCase() + t.text.slice(1), tid, due, phrase: found?.phrase || '', done: !!st.done, doneAt: st.doneAt || '', snooze, bucket: st.done ? 'done' : snooze ? 'snoozed' : bucket(due, today, relative), when: friendly(due, today), noteDate: dayOf(d) };
   });
 }
 
-export const BUCKETS = [['overdue', 'Overdue'], ['today', 'Today'], ['week', 'Next 7 days'], ['later', 'Later'], ['nodate', 'No date'], ['old', 'Old (from notes over 3 months back)'], ['done', 'Done']];
+export const BUCKETS = [['overdue', 'Overdue'], ['today', 'Today'], ['week', 'Next 7 days'], ['later', 'Later'], ['nodate', 'No date'], ['snoozed', 'Snoozed'], ['old', 'Old (from notes over 3 months back)'], ['done', 'Done']];
 export function grouped(items) {
   const g = Object.fromEntries(BUCKETS.map(([k]) => [k, []]));
   for (const t of items) g[t.bucket].push(t);

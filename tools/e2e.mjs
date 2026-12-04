@@ -385,7 +385,7 @@ async function mailAssistant(label, vp, mobile) {
   // Today: plan card
   await tab(page, 'today');
   const plan = await page.innerText('#planCard');
-  check(`${label}: Today shows a plan with top 3 and emails needing you`, /Your plan for today/.test(plan) && /1\./.test(plan) && /4 emails need you/.test(plan), plan.replace(/\n/g, ' | ').slice(0, 200));
+  check(`${label}: Today shows a 'Start here' card with the next thing and emails needing you`, /Start here/.test(plan) && /then/i.test(plan) && /\d+ emails? needs? you/.test(plan), plan.replace(/\n/g, ' | ').slice(0, 200));
   await page.shot('12-today-plan');
   // Assistant
   await tab(page, 'ask');
@@ -420,7 +420,7 @@ async function mailAssistant(label, vp, mobile) {
   await page.click('#capSave');
   await page.waitForFunction(() => window.__sb.items.some(t => t.text === 'Pack the swim bag tonight'));
   check(`${label}: quick capture adds a to-do`, /Pack the swim bag tonight/.test(await page.innerText('#todoGroups')));
-  await page.click(mobile ? '#fab' : '#capBtn'); await page.click('label:has(input[value=note])'); await page.fill('#capText', 'The pool shuts at 8 on Sundays'); await page.click('#capSave');
+  await page.click(mobile ? '#capTop' : '#capBtn'); await page.click('label:has(input[value=note])'); await page.fill('#capText', 'The pool shuts at 8 on Sundays'); await page.click('#capSave');
   await page.waitForFunction(() => window.__sb.store.docs.some(d => d.source === 'Quick notes' && /pool shuts/.test(d.text)));
   check(`${label}: quick capture saves a note`, true);
 
@@ -790,12 +790,83 @@ async function v07(label, vp, mobile) {
   await ctx.close();
 }
 
+async function v08(label, vp, mobile) {
+  const ctx = await browser.newContext(ctxOpts(vp, mobile)); const page = await newPage(ctx, label + '-v08');
+  await page.goto(APP, { waitUntil: 'networkidle' }); await page.waitForFunction(() => window.__sb?.ready);
+  await page.evaluate(() => window.__sb.store.saveSettings({ ownerName: 'Sam', mailMonths: 0 }));
+  await tab(page, 'imp');
+  await page.setInputFiles('#mailFiles', readdirSync(DEMOMAIL).map(f => join(DEMOMAIL, f)));
+  await page.waitForFunction(() => /email threads/.test(document.querySelector('#progress').textContent), null, { timeout: 20000 });
+  await page.setInputFiles('#files', readdirSync(DEMO).map(f => join(DEMO, f)));
+  await page.waitForFunction(() => /Added \d+ notes/.test(document.querySelector('#progress').textContent) && !/Reading/.test(document.querySelector('#progress').textContent), null, { timeout: 20000 });
+  await tab(page, 'today');
+
+  // phone/tablet: the floating + is gone; header has Search and Quick capture
+  check(`${label}: v0.8: floating + button is not shown`, !(await page.locator('#fab').isVisible()));
+  check(`${label}: v0.8: header has a Search button`, await page.locator('#palBtn').isVisible());
+  check(`${label}: v0.8: quick capture reachable from the header on phones, sidebar on desktop`, await page.locator(mobile ? '#capTop' : '#capBtn').isVisible());
+
+  // command palette
+  await page.keyboard.press('Control+k'); await page.waitForTimeout(250);
+  check(`${label}: v0.8: Ctrl+K opens the command palette with focus in the search box`, await page.evaluate(() => document.querySelector('#palette').open && document.activeElement?.id === 'palQ'));
+  check(`${label}: v0.8: empty palette lists actions and places to go`, await page.locator('#palList .pal-item').count() >= 8);
+  await page.shot('v08-palette'); await page.axe('command palette (empty)');
+  await page.keyboard.type('kart'); await page.waitForTimeout(300);
+  const groups = await page.$$eval('#palList .pal-grp', els => els.map(e => e.textContent));
+  check(`${label}: v0.8: typing finds to-dos and notes`, groups.includes('To-dos') && groups.includes('Notes'), groups.join(','));
+  check(`${label}: v0.8: matches are highlighted`, await page.locator('#palList mark').count() > 0);
+  await page.shot('v08-palette-search'); await page.axe('command palette (search)');
+  await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+  check(`${label}: v0.8: Esc closes the palette`, !(await page.evaluate(() => document.querySelector('#palette').open)));
+  await page.click('#palBtn'); await page.waitForTimeout(200);
+  await page.keyboard.type('board'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+  check(`${label}: v0.8: palette jumps to a tab`, await page.evaluate(() => document.body.dataset.tab === 'board'));
+  await page.keyboard.press('Control+k'); await page.waitForTimeout(200); await page.keyboard.type('aurora'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+  check(`${label}: v0.8: palette can switch theme`, await page.evaluate(() => document.documentElement.dataset.look === 'aurora' || document.documentElement.dataset.theme === 'aurora'));
+  await page.evaluate(() => { localStorage.setItem('sb-theme', 'dark'); window.__sbApplyTheme(); });
+  await page.keyboard.press('?'); await page.waitForTimeout(200);
+  check(`${label}: v0.8: ? opens the keyboard shortcuts`, await page.evaluate(() => document.querySelector('#keysDlg').open));
+  await page.shot('v08-shortcuts'); await page.axe('keyboard shortcuts');
+  await page.keyboard.press('Escape');
+
+  // snooze
+  await tab(page, 'today');
+  const over = () => page.$$eval('#tiles .tile b', els => +els[0].textContent);
+  const before = await over();
+  const firstText = (await page.locator('#planCard .sh-check .tt').textContent()).trim();
+  await page.click('#planCard .sh-acts .snzbtn'); await page.waitForTimeout(250);
+  check(`${label}: v0.8: Snooze opens a dialog with Tomorrow, Next week and a date`, await page.evaluate(() => document.querySelector('#snoozeDlg').open) && await page.locator('#snoozeDlg [data-snzk]').count() === 2 && await page.locator('#snzDate').count() === 1);
+  await page.shot('v08-snooze'); await page.axe('snooze dialog');
+  await page.click('#snoozeDlg [data-snzk=tomorrow]'); await page.waitForTimeout(500);
+  check(`${label}: v0.8: snoozing lowers the overdue count`, (await over()) === before - 1, `${before} -> ${await over()}`);
+  check(`${label}: v0.8: the snoozed to-do moves to a Snoozed group`, (await page.locator('#todoGroups li.todo.snoozed').allTextContents()).some(t => t.includes(firstText.slice(0, 20))));
+  check(`${label}: v0.8: Start here moves on to the next thing`, (await page.locator('#planCard .sh-check .tt').textContent()).trim() !== firstText);
+  await page.evaluate(() => document.querySelector('#todoGroups').scrollIntoView()); await page.shot('v08-todos-snoozed');
+  await page.evaluate(() => { const li = document.querySelector('#todoGroups li.todo.snoozed'); const d = li?.closest('details'); if (d) d.open = true; });
+  await page.click('#todoGroups li.todo.snoozed .snzrow >> nth=0'); await page.waitForTimeout(250);
+  check(`${label}: v0.8: a snoozed to-do offers Un-snooze`, await page.locator('#snzUndo').isVisible());
+  await page.click('#snzUndo'); await page.waitForTimeout(500);
+  check(`${label}: v0.8: Undo brings the snoozed to-do back`, (await over()) === before);
+
+  // quick capture shows the due date it understood
+  await page.keyboard.press('n'); await page.waitForTimeout(200);
+  await page.keyboard.type('Email coach by Friday'); await page.waitForTimeout(200);
+  check(`${label}: v0.8: quick capture previews the due date`, /Due/.test(await page.locator('#capHint').textContent()));
+  await page.keyboard.press('Escape');
+
+  for (const t of ['ask', 'today', 'mail', 'board', 'lib', 'imp', 'set']) { await tab(page, t); await page.waitForTimeout(150); const o = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); check(`${label}: v0.8: no sideways scroll on ${t}`, o <= 1, String(o)); }
+  check(`${label}: v0.8: no page errors`, !page.errors.length, page.errors.join(' | ').slice(0, 300));
+  await ctx.close();
+}
+
 for (const [label, vp, m] of [['desktop', { width: 1366, height: 900 }, false], ['phone', { width: 390, height: 844 }, true]]) {
   if (process.env.ONLY && process.env.ONLY !== label) continue;
   if (!process.env.MAILONLY && !process.env.V07ONLY) { await landing(label, vp, m); await app(label, vp, m); await configured(label, vp, m); }
   if (!process.env.V06ONLY && !process.env.V07ONLY) await mailAssistant(label, vp, m);
   if (!process.env.V07ONLY) await v06(label, vp, m);
   await v07(label, vp, m);
+  if (!process.env.V07ONLY) await v08(label, vp, m);
 }
 await browser.close();
 const fails = results.filter(r => !r.ok);

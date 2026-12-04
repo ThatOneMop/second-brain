@@ -39,7 +39,7 @@ function citer(docs) {
   return { ref, list };
 }
 const dayName = d => d.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' });
-const open = items => items.filter(t => !t.done && t.bucket !== 'old');
+const open = items => items.filter(t => !t.done && t.bucket !== 'old' && t.bucket !== 'snoozed');
 const actionMail = ctx => ctx.docs.filter(d => d.source === 'Email' && ctx.mail?.get(d.id)?.action).sort((a, b) => (a.created || '').localeCompare(b.created || ''));
 
 export async function run({ intent, arg }, ctx) {

@@ -47,6 +47,13 @@ See RESEARCH.md and PLAN.md.
 - Billing: separate **yearly** licence (signed SB1 key with an expiry date, checked offline), 14-day free preview per
   device, renewal reminder 30 days before the end. Checkout "Coming soon".
 
+### v0.8 status (4 Dec 2026) — search, jump and snooze
+- Done: command palette (Ctrl/Cmd+K, header Search button): actions, go-to tabs, themes, to-dos, notes and emails in one search, keyboard navigation.
+- Done: snooze a to-do until tomorrow, next Monday or a chosen date (original due date kept; returns by itself; Undo). Snoozed group in the to-do list.
+- Done: Today plan card is now **Start here** — the single next thing with Done and Snooze, plus the next two.
+- Done: phone — floating + removed (it covered content); Search and Quick capture are in the top header. Quick capture previews the due date it understood. Keyboard shortcuts dialog (`?`).
+- Design: docs/superpowers/specs/2026-12-04-v0.8-design.md. Verification: docs/VERIFICATION-v0.8.md.
+
 ### v0.7 status (3 Dec 2026) — layout, buttons, themes
 - Done: design system layer (`web-app/ds.css`) on top of the token themes (`web-app/themes.css`): primary / secondary / quiet / danger buttons, sizes, hover / press / focus states, animated custom checkboxes, gold PRO badge, one radius + spacing scale.
 - Done: Today dashboard — greeting header with a progress ring, five stat tiles (overdue, due today, next 7 days, emails that need you, notes), plan, grouped to-dos as cards, a dated timeline, decisions and an areas list; two-column grid on wide screens, single column on phones. Pages get headers; library, board and settings are cards and a grid; designed empty states.
